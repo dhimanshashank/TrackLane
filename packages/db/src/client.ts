@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 import { Kysely, PostgresDialect } from "kysely";
-import type { DB } from "./types";
+import type { DB } from "./types.generated";
 
 export function createDb(connectionString: string): Kysely<DB> {
   const pool = new Pool({
