@@ -9,7 +9,71 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
+
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface Events {
+  action: string;
+  actor_type: string;
+  actor_user_id: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  iteration_id: string | null;
+  payload: Generated<Json>;
+  work_item_id: string | null;
+  workspace_id: string;
+}
+
+export interface GitRefs {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  iteration_id: string;
+  kind: string;
+  mr_state: string | null;
+  ref: string;
+  repo: string;
+  title: string | null;
+  url: string | null;
+  work_item_id: string;
+  workspace_id: string;
+}
+
+export interface Iterations {
+  closed_at: Timestamp | null;
+  id: Generated<string>;
+  position: number;
+  started_at: Generated<Timestamp>;
+  summary: string | null;
+  type: string;
+  work_item_id: string;
+  workspace_id: string;
+}
+
+export interface LogEntries {
+  author_type: string;
+  author_user_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  edited_at: Timestamp | null;
+  id: Generated<string>;
+  iteration_id: string;
+  kind: string;
+  work_item_id: string;
+  workspace_id: string;
+}
 
 export interface Sessions {
   created_at: Generated<Timestamp>;
@@ -22,6 +86,19 @@ export interface Sessions {
   user_id: string;
 }
 
+export interface Stages {
+  carried_from_stage_id: string | null;
+  completed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  iteration_id: string;
+  name: string;
+  position: number;
+  status: Generated<string>;
+  work_item_id: string;
+  workspace_id: string;
+}
+
 export interface Users {
   created_at: Generated<Timestamp>;
   email: string;
@@ -30,6 +107,22 @@ export interface Users {
   last_name: string | null;
   password_hash: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface WorkItems {
+  completed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: string | null;
+  external_id: string | null;
+  external_source: string | null;
+  id: Generated<string>;
+  last_entry_at: Generated<Timestamp>;
+  number: number;
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  workspace_id: string;
 }
 
 export interface WorkspaceMembers {
@@ -50,8 +143,14 @@ export interface Workspaces {
 }
 
 export interface DB {
+  events: Events;
+  git_refs: GitRefs;
+  iterations: Iterations;
+  log_entries: LogEntries;
   sessions: Sessions;
+  stages: Stages;
   users: Users;
+  work_items: WorkItems;
   workspace_members: WorkspaceMembers;
   workspaces: Workspaces;
 }
