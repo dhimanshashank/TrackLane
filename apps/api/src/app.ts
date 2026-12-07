@@ -3,6 +3,9 @@ import type { Config } from "./config";
 import { HttpError } from "./lib/errors";
 import { healthRoutes } from "./routes/health";
 import type { Database } from "@tracklane/db";
+import { authRoutes } from "./modules/auth/auth.routes";
+import cookie from "@fastify/cookie";
+import { z } from "zod";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -38,7 +41,18 @@ export function buildApp(config: Config, { db }: { db: Database }) {
       });
     }
 
-    // Request failed schema validation
+    // Request body failed a Zod schema (schema.parse in a route)
+    if (error instanceof z.ZodError) {
+      return reply.code(400).send({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Request failed validation",
+          details: z.flattenError(error),
+        },
+      });
+    }
+
+    // Request failed Fastify's own schema validation
     if (error.validation) {
       return reply.code(400).send({
         error: {
@@ -68,7 +82,10 @@ export function buildApp(config: Config, { db }: { db: Database }) {
     });
   });
 
+  // Cookie plugin first: it adds reply.setCookie and request.cookies, which the auth routes use.
+  app.register(cookie);
   app.register(healthRoutes);
+  app.register(authRoutes, { prefix: "/auth" });
 
   return app;
 }

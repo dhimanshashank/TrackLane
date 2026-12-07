@@ -1,0 +1,225 @@
+import { randomUUID } from "node:crypto";
+import type { Config } from "../src/config";
+import { buildApp } from "../src/app";
+import { SESSION_COOKIE } from "../src/modules/auth/auth.routes";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "@tracklane/db";
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is not set; tests load it from the root .env");
+}
+
+const testConfig: Config = {
+  NODE_ENV: "test",
+  PORT: 3000,
+  LOG_LEVEL: "silent",
+  DATABASE_URL: databaseUrl,
+  REDIS_URL: "redis://localhost:6380",
+};
+
+const EMAIL_DOMAIN = "@routes.example.test";
+const PASSWORD = "password123";
+
+const uniqueEmail = () => `user-${randomUUID()}${EMAIL_DOMAIN}`;
+
+// Each helper for test one behavior
+let app: ReturnType<typeof buildApp>;
+
+function signup(body: Record<string, unknown>) {
+  return app.inject({ method: "POST", url: "/auth/signup", payload: body });
+}
+
+function login(body: Record<string, unknown>) {
+  return app.inject({ method: "POST", url: "/auth/login", payload: body });
+}
+
+function logout(token?: string) {
+  return app.inject({
+    method: "POST",
+    url: "/auth/logout",
+    cookies: token ? { [SESSION_COOKIE]: token } : {},
+  });
+}
+
+function sessionCookie(res: Awaited<ReturnType<typeof signup>>) {
+  return res.cookies.find((c) => c.name === SESSION_COOKIE);
+}
+
+async function countSessions(userId: string) {
+  const rows = await app.db
+    .selectFrom("sessions")
+    .select("id")
+    .where("user_id", "=", userId)
+    .execute();
+  return rows.length;
+}
+
+beforeAll(async () => {
+  app = buildApp(testConfig, { db: createDb(testConfig.DATABASE_URL) });
+  await app.ready();
+});
+
+afterAll(async () => {
+  const testUserIds = app.db
+    .selectFrom("users")
+    .select("id")
+    .where("email", "like", `%${EMAIL_DOMAIN}`);
+
+  await app.db.deleteFrom("workspaces").where("created_by", "in", testUserIds).execute();
+  await app.db.deleteFrom("users").where("email", "like", `%${EMAIL_DOMAIN}`).execute();
+  await app.close();
+});
+
+// POST /auth/signup
+describe("POST /auth/signup", () => {
+  it("creates the user and sets a secure session cookie", async () => {
+    const email = uniqueEmail();
+
+    const res = await signup({ email, password: PASSWORD, first_name: "Test" });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json().user).toMatchObject({ email, first_name: "Test", last_name: null });
+    expect(sessionCookie(res)).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  });
+
+  it("never returns the password hash or the token in the body", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Test" });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json().user).not.toHaveProperty("password_hash");
+    expect(res.body).not.toContain(sessionCookie(res)!.value);
+  });
+
+  it("creates a workspace with the user as owner", async () => {
+    const email = uniqueEmail();
+    const res = await signup({ email, password: PASSWORD, first_name: "Test" });
+    const userId = res.json().user.id;
+
+    const membership = await app.db
+      .selectFrom("workspace_members")
+      .select("role")
+      .where("user_id", "=", userId)
+      .executeTakeFirst();
+
+    expect(membership?.role).toBe("owner");
+  });
+
+  it("stores the email lowercased", async () => {
+    const email = uniqueEmail().toUpperCase();
+    const res = await signup({ email, password: PASSWORD, first_name: "Test" });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json().user.email).toBe(email.toLowerCase());
+  });
+
+  it("returns 409 EMAIL_TAKEN for a duplicate email", async () => {
+    const email = uniqueEmail();
+    const first = await signup({ email, password: PASSWORD, first_name: "Test" });
+    const second = await signup({ email, password: PASSWORD, first_name: "Test" });
+
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(409);
+    expect(second.json().error.code).toBe("EMAIL_TAKEN");
+  });
+
+  it("returns 400 VALIDATION_ERROR for a bad body", async () => {
+    const res = await signup({ email: "nope", password: "short", first_name: "  " });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("VALIDATION_ERROR");
+    expect(Object.keys(res.json().error.details.fieldErrors)).toEqual(
+      expect.arrayContaining(["email", "password", "first_name"]),
+    );
+  });
+});
+
+// POST /auth/login
+describe("POST /auth/login", () => {
+  const email = uniqueEmail();
+
+  beforeAll(async () => {
+    await signup({ email, password: PASSWORD, first_name: "Login" });
+  });
+
+  it("returns 200, the user and a new session cookie", async () => {
+    const res = await login({ email, password: PASSWORD });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().user.email).toBe(email);
+    expect(res.json().user).not.toHaveProperty("password_hash");
+    expect(sessionCookie(res)).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  });
+
+  it("accepts the email in a different case", async () => {
+    const res = await login({ email: email.toUpperCase(), password: PASSWORD });
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("returns 401 INVALID_CREDENTIALS for a wrong password", async () => {
+    const res = await login({ email, password: "wrong-password" });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("INVALID_CREDENTIALS");
+  });
+
+  it("gives an unknown email exactly the same response as a wrong password", async () => {
+    const wrongPassword = await login({ email, password: "wrong-password" });
+    const unknownEmail = await login({ email: uniqueEmail(), password: "wrong-password" });
+
+    expect(unknownEmail.statusCode).toBe(401);
+    expect(unknownEmail.json()).toEqual(wrongPassword.json());
+  });
+
+  it("does not set a cookie when login fails", async () => {
+    const res = await login({ email, password: "wrong-password" });
+
+    expect(res.statusCode).toBe(401);
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+});
+
+// POST /auth/logout
+describe("POST /auth/logout", () => {
+  it("returns 204 and clears the cookie", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
+    const token = sessionCookie(res)!.value;
+
+    const out = await logout(token); // FIX: uses the new helper.
+
+    expect(out.statusCode).toBe(204);
+    expect(sessionCookie(out)?.value).toBe("");
+  });
+
+  it("deletes the session row", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
+    const token = sessionCookie(res)!.value;
+    const userId = res.json().user.id;
+
+    expect(await countSessions(userId)).toBe(1);
+
+    const out = await logout(token);
+
+    expect(out.statusCode).toBe(204);
+    expect(await countSessions(userId)).toBe(0);
+  });
+
+  it("returns 204 even without a cookie", async () => {
+    const out = await logout();
+
+    expect(out.statusCode).toBe(204);
+  });
+});

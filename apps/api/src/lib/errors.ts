@@ -9,8 +9,11 @@ export class HttpError extends Error {
   }
 }
 
-export const notFound = (message: string) => new HttpError(404, "NOT_FOUND", message);
-export const badRequest = (message: string) => new HttpError(400, "BAD_REQUEST", message);
-export const unauthorized = (message: string) => new HttpError(401, "UNAUTHORIZED", message);
-export const forbidden = (message: string) => new HttpError(403, "FORBIDDEN", message);
-export const conflict = (message: string) => new HttpError(409, "CONFLICT", message);
+// `code` is optional so callers can give clients a specific reason (EMAIL_TAKEN, INVALID_CREDENTIALS).
+export const notFound = (message: string, code = "NOT_FOUND") => new HttpError(404, code, message);
+export const badRequest = (message: string, code = "BAD_REQUEST") =>
+  new HttpError(400, code, message);
+export const unauthorized = (message: string, code = "UNAUTHORIZED") =>
+  new HttpError(401, code, message);
+export const forbidden = (message: string, code = "FORBIDDEN") => new HttpError(403, code, message);
+export const conflict = (message: string, code = "CONFLICT") => new HttpError(409, code, message);
