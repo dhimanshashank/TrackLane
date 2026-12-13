@@ -43,6 +43,14 @@ function logout(token?: string) {
   });
 }
 
+function me(token?: string) {
+  return app.inject({
+    method: "GET",
+    url: "/auth/me",
+    cookies: token ? { [SESSION_COOKIE]: token } : {},
+  });
+}
+
 function sessionCookie(res: Awaited<ReturnType<typeof signup>>) {
   return res.cookies.find((c) => c.name === SESSION_COOKIE);
 }
@@ -199,7 +207,7 @@ describe("POST /auth/logout", () => {
     const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
     const token = sessionCookie(res)!.value;
 
-    const out = await logout(token); // FIX: uses the new helper.
+    const out = await logout(token);
 
     expect(out.statusCode).toBe(204);
     expect(sessionCookie(out)?.value).toBe("");
@@ -222,5 +230,75 @@ describe("POST /auth/logout", () => {
     const out = await logout();
 
     expect(out.statusCode).toBe(204);
+  });
+});
+
+// GET /auth/me
+describe("GET /auth/me", () => {
+  it("returns 401 UNAUTHENTICATED without a cookie", async () => {
+    const res = await me();
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns the current user for a signup session", async () => {
+    const email = uniqueEmail();
+    const res = await signup({ email, password: PASSWORD, first_name: "Test" });
+    const token = sessionCookie(res)!.value;
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(200);
+    expect(out.json().user).toEqual(res.json().user);
+    expect(out.json().user).not.toHaveProperty("password_hash");
+  });
+
+  it("works with a session created by login", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Test" }); // its cookie is ignored
+    const loginRes = await login({ email, password: PASSWORD });
+    const token = sessionCookie(loginRes)!.value;
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(200);
+    expect(out.json().user.email).toBe(email);
+  });
+
+  it("returns 401 after logout with the same token", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
+    const token = sessionCookie(res)!.value;
+
+    expect((await me(token)).statusCode).toBe(200);
+    await logout(token);
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 for an expired session", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Old" });
+    const token = sessionCookie(res)!.value;
+    const userId = res.json().user.id;
+
+    await app.db
+      .updateTable("sessions")
+      .set({ expires_at: new Date(0) })
+      .where("user_id", "=", userId)
+      .execute();
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 (not 500) for a garbage cookie", async () => {
+    const out = await me("not-a-real-token");
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
   });
 });
