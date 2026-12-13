@@ -6,6 +6,7 @@ import type { Database } from "@tracklane/db";
 import { authRoutes } from "./modules/auth/auth.routes";
 import cookie from "@fastify/cookie";
 import { z } from "zod";
+import { authContextPlugin } from "./modules/auth/auth.plugin";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -84,6 +85,7 @@ export function buildApp(config: Config, { db }: { db: Database }) {
 
   // Cookie plugin first: it adds reply.setCookie and request.cookies, which the auth routes use.
   app.register(cookie);
+  app.register(authContextPlugin);
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/auth" });
 

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Config } from "../src/config";
 import { buildApp } from "../src/app";
-import { SESSION_COOKIE } from "../src/modules/auth/auth.routes";
+// SESSION_COOKIE now lives in session-token.ts (moved out of auth.routes to break the routes ↔ plugin import cycle).
+import { SESSION_COOKIE } from "../src/modules/auth/session-token";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@tracklane/db";
 

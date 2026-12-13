@@ -19,6 +19,7 @@
     "@tracklane/db": "workspace:*",
     "@tracklane/shared": "workspace:*",
     "fastify": "^5.12.8",
+    "fastify-plugin": "6.0.1",
     "kysely": "^0.29.9",
     "zod": "^4.6.7"
   },

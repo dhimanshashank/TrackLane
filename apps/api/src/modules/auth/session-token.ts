@@ -16,3 +16,5 @@ export function hashSessionToken(token: string): string {
 export function sessionExpiresAt(now: Date = new Date()): Date {
   return new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
 }
+
+export const SESSION_COOKIE = "tl_session";
