@@ -17,10 +17,13 @@ const testConfig: Config = {
   LOG_LEVEL: "silent",
   DATABASE_URL: databaseUrl,
   REDIS_URL: "redis://localhost:6380",
+  WEB_ORIGIN: "http://localhost:5173",
 };
 
 const EMAIL_DOMAIN = "@routes.example.test";
 const PASSWORD = "password123";
+const WEB_ORIGIN = testConfig.WEB_ORIGIN; // the one origin the CSRF check trusts
+const EVIL_ORIGIN = "https://evil.example";
 
 const uniqueEmail = () => `user-${randomUUID()}${EMAIL_DOMAIN}`;
 
@@ -300,5 +303,96 @@ describe("GET /auth/me", () => {
 
     expect(out.statusCode).toBe(401);
     expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+});
+
+// CSRF protection, end to end through the real app.
+// The decision rules are unit-tested in csrf.test.ts; these tests prove the hook is
+// actually registered and runs BEFORE the route handlers.
+// Note: every other test in this file sends neither Origin nor Sec-Fetch-Site, so it's
+// treated like curl (not a browser) and allowed. That's the Go-style rule 6.
+describe("CSRF protection", () => {
+  it("blocks a forged cross-site logout and keeps the session alive", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Victim" });
+    const token = sessionCookie(res)!.value;
+
+    // What an evil page's <form enctype="text/plain"> would send, with the victim's cookie.
+    const forged = await app.inject({
+      method: "POST",
+      url: "/auth/logout",
+      headers: { origin: EVIL_ORIGIN, "content-type": "text/plain" },
+      cookies: { [SESSION_COOKIE]: token },
+      payload: "",
+    });
+
+    expect(forged.statusCode).toBe(403);
+    expect(forged.json().error.code).toBe("CSRF_ORIGIN_MISMATCH");
+    // The real proof: the victim is still logged in.
+    expect((await me(token)).statusCode).toBe(200);
+  });
+
+  it("allows login from our web app's origin", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Web" });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      // What our real web app's browser sends when deployed on a sibling subdomain.
+      headers: { origin: WEB_ORIGIN, "sec-fetch-site": "same-site" },
+      payload: { email, password: PASSWORD },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(sessionCookie(res)).toBeDefined();
+  });
+
+  it("blocks login from a cross-site page (login CSRF)", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Attacker" });
+
+    // Login CSRF: an evil page logs the victim's browser into the ATTACKER's account.
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      headers: { "sec-fetch-site": "cross-site" },
+      payload: { email, password: PASSWORD },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("CSRF_ORIGIN_MISMATCH");
+    expect(sessionCookie(res)).toBeUndefined(); // no session was created
+  });
+
+  it("blocks signup from an old browser on an evil page (Origin fallback)", async () => {
+    // No Sec-Fetch-Site (older browser), so the decision falls back to the Origin header.
+    const email = uniqueEmail();
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/signup",
+      headers: { origin: EVIL_ORIGIN },
+      payload: { email, password: PASSWORD, first_name: "Nope" },
+    });
+
+    expect(res.statusCode).toBe(403);
+    // Blocked in onRequest, before the handler ran: no user row may exist.
+    const user = await app.db
+      .selectFrom("users")
+      .select("id")
+      .where("email", "=", email)
+      .executeTakeFirst();
+    expect(user).toBeUndefined();
+  });
+
+  it("lets GET /auth/me through even with an evil Origin (safe method)", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/auth/me",
+      headers: { origin: EVIL_ORIGIN, "sec-fetch-site": "cross-site" },
+    });
+
+    // 401, not 403: the CSRF hook let it through, and the auth guard is what rejected it.
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("UNAUTHENTICATED");
   });
 });
