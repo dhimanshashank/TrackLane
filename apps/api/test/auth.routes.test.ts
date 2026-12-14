@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Config } from "../src/config";
 import { buildApp } from "../src/app";
-import { SESSION_COOKIE } from "../src/modules/auth/auth.routes";
+// SESSION_COOKIE now lives in session-token.ts (moved out of auth.routes to break the routes ↔ plugin import cycle).
+import { SESSION_COOKIE } from "../src/modules/auth/session-token";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@tracklane/db";
 
@@ -16,10 +17,13 @@ const testConfig: Config = {
   LOG_LEVEL: "silent",
   DATABASE_URL: databaseUrl,
   REDIS_URL: "redis://localhost:6380",
+  WEB_ORIGIN: "http://localhost:5173",
 };
 
 const EMAIL_DOMAIN = "@routes.example.test";
 const PASSWORD = "password123";
+const WEB_ORIGIN = testConfig.WEB_ORIGIN; // the one origin the CSRF check trusts
+const EVIL_ORIGIN = "https://evil.example";
 
 const uniqueEmail = () => `user-${randomUUID()}${EMAIL_DOMAIN}`;
 
@@ -38,6 +42,14 @@ function logout(token?: string) {
   return app.inject({
     method: "POST",
     url: "/auth/logout",
+    cookies: token ? { [SESSION_COOKIE]: token } : {},
+  });
+}
+
+function me(token?: string) {
+  return app.inject({
+    method: "GET",
+    url: "/auth/me",
     cookies: token ? { [SESSION_COOKIE]: token } : {},
   });
 }
@@ -198,7 +210,7 @@ describe("POST /auth/logout", () => {
     const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
     const token = sessionCookie(res)!.value;
 
-    const out = await logout(token); // FIX: uses the new helper.
+    const out = await logout(token);
 
     expect(out.statusCode).toBe(204);
     expect(sessionCookie(out)?.value).toBe("");
@@ -221,5 +233,166 @@ describe("POST /auth/logout", () => {
     const out = await logout();
 
     expect(out.statusCode).toBe(204);
+  });
+});
+
+// GET /auth/me
+describe("GET /auth/me", () => {
+  it("returns 401 UNAUTHENTICATED without a cookie", async () => {
+    const res = await me();
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns the current user for a signup session", async () => {
+    const email = uniqueEmail();
+    const res = await signup({ email, password: PASSWORD, first_name: "Test" });
+    const token = sessionCookie(res)!.value;
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(200);
+    expect(out.json().user).toEqual(res.json().user);
+    expect(out.json().user).not.toHaveProperty("password_hash");
+  });
+
+  it("works with a session created by login", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Test" }); // its cookie is ignored
+    const loginRes = await login({ email, password: PASSWORD });
+    const token = sessionCookie(loginRes)!.value;
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(200);
+    expect(out.json().user.email).toBe(email);
+  });
+
+  it("returns 401 after logout with the same token", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
+    const token = sessionCookie(res)!.value;
+
+    expect((await me(token)).statusCode).toBe(200);
+    await logout(token);
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 for an expired session", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Old" });
+    const token = sessionCookie(res)!.value;
+    const userId = res.json().user.id;
+
+    await app.db
+      .updateTable("sessions")
+      .set({ expires_at: new Date(0) })
+      .where("user_id", "=", userId)
+      .execute();
+
+    const out = await me(token);
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 (not 500) for a garbage cookie", async () => {
+    const out = await me("not-a-real-token");
+
+    expect(out.statusCode).toBe(401);
+    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+  });
+});
+
+// CSRF protection, end to end through the real app.
+// The decision rules are unit-tested in csrf.test.ts; these tests prove the hook is
+// actually registered and runs BEFORE the route handlers.
+// Note: every other test in this file sends neither Origin nor Sec-Fetch-Site, so it's
+// treated like curl (not a browser) and allowed. That's the Go-style rule 6.
+describe("CSRF protection", () => {
+  it("blocks a forged cross-site logout and keeps the session alive", async () => {
+    const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Victim" });
+    const token = sessionCookie(res)!.value;
+
+    // What an evil page's <form enctype="text/plain"> would send, with the victim's cookie.
+    const forged = await app.inject({
+      method: "POST",
+      url: "/auth/logout",
+      headers: { origin: EVIL_ORIGIN, "content-type": "text/plain" },
+      cookies: { [SESSION_COOKIE]: token },
+      payload: "",
+    });
+
+    expect(forged.statusCode).toBe(403);
+    expect(forged.json().error.code).toBe("CSRF_ORIGIN_MISMATCH");
+    // The real proof: the victim is still logged in.
+    expect((await me(token)).statusCode).toBe(200);
+  });
+
+  it("allows login from our web app's origin", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Web" });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      // What our real web app's browser sends when deployed on a sibling subdomain.
+      headers: { origin: WEB_ORIGIN, "sec-fetch-site": "same-site" },
+      payload: { email, password: PASSWORD },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(sessionCookie(res)).toBeDefined();
+  });
+
+  it("blocks login from a cross-site page (login CSRF)", async () => {
+    const email = uniqueEmail();
+    await signup({ email, password: PASSWORD, first_name: "Attacker" });
+
+    // Login CSRF: an evil page logs the victim's browser into the ATTACKER's account.
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      headers: { "sec-fetch-site": "cross-site" },
+      payload: { email, password: PASSWORD },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("CSRF_ORIGIN_MISMATCH");
+    expect(sessionCookie(res)).toBeUndefined(); // no session was created
+  });
+
+  it("blocks signup from an old browser on an evil page (Origin fallback)", async () => {
+    // No Sec-Fetch-Site (older browser), so the decision falls back to the Origin header.
+    const email = uniqueEmail();
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/signup",
+      headers: { origin: EVIL_ORIGIN },
+      payload: { email, password: PASSWORD, first_name: "Nope" },
+    });
+
+    expect(res.statusCode).toBe(403);
+    // Blocked in onRequest, before the handler ran: no user row may exist.
+    const user = await app.db
+      .selectFrom("users")
+      .select("id")
+      .where("email", "=", email)
+      .executeTakeFirst();
+    expect(user).toBeUndefined();
+  });
+
+  it("lets GET /auth/me through even with an evil Origin (safe method)", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/auth/me",
+      headers: { origin: EVIL_ORIGIN, "sec-fetch-site": "cross-site" },
+    });
+
+    // 401, not 403: the CSRF hook let it through, and the auth guard is what rejected it.
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("UNAUTHENTICATED");
   });
 });

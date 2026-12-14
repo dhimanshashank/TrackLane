@@ -1,9 +1,8 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { loginSchema, signupSchema } from "./auth.schemas";
 import * as authService from "./auth.service";
-import { SESSION_TTL_SECONDS } from "./session-token";
-
-export const SESSION_COOKIE = "tl_session";
+import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./session-token";
+import { requireUser } from "./auth.plugin";
 
 function setSessionCookie(reply: FastifyReply, token: string) {
   reply.setCookie(SESSION_COOKIE, token, {
@@ -46,5 +45,9 @@ export async function authRoutes(app: FastifyInstance) {
     if (token) await authService.logout(app.db, token);
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return reply.code(204).send();
+  });
+
+  app.get("/me", { preHandler: requireUser }, async (request) => {
+    return { user: request.user };
   });
 }

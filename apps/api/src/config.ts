@@ -6,6 +6,7 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
+  WEB_ORIGIN: z.url().transform((u) => new URL(u).origin),
 });
 
 const result = envSchema.safeParse(process.env);

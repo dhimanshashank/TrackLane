@@ -16,6 +16,7 @@ const testConfig: Config = {
   LOG_LEVEL: "silent",
   DATABASE_URL: databaseUrl,
   REDIS_URL: "redis://localhost:6380",
+  WEB_ORIGIN: "http://localhost:5173",
 };
 
 // Nothing listens on port 1, so connecting fails immediately.

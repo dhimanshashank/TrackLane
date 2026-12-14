@@ -88,3 +88,12 @@ export async function login(db: Database, input: LoginBody, meta: SessionMeta) {
 export async function logout(db: Database, token: string) {
   await authRepo.deleteSessionsByTokenHash(db, hashSessionToken(token));
 }
+
+export async function getUserBySessionToken(db: Database, token: string) {
+  // hashSessionToken is synchronous (sha256 is fast), so no await here.
+  const hashedToken = hashSessionToken(token);
+
+  // The DB call is the async part: without await, `user` is a Promise, and `?? null` never runs.
+  const user = await authRepo.findSessionUser(db, hashedToken);
+  return user ?? null;
+}
