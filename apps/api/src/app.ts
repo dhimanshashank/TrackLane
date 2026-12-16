@@ -8,6 +8,7 @@ import cookie from "@fastify/cookie";
 import { z } from "zod";
 import { authContextPlugin } from "./modules/auth/auth.plugin";
 import { csrfPlugin } from "./lib/csrf";
+import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -90,6 +91,7 @@ export function buildApp(config: Config, { db }: { db: Database }) {
   app.register(authContextPlugin);
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/auth" });
+  app.register(workspacesRoutes, { prefix: "/workspaces" });
 
   return app;
 }
