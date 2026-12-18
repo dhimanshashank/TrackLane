@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { requireUser } from "../auth/auth.plugin";
 import { requireMembership } from "./workspaces.guard";
 import * as workspaceRepo from "./workspaces.repository";
+import { workItemsRoutes } from "../work-items/work-items.routes";
 
 export async function workspacesRoutes(app: FastifyInstance) {
   app.decorateRequest("membership", null);
@@ -17,4 +18,6 @@ export async function workspacesRoutes(app: FastifyInstance) {
   app.get("/:workspaceId", { preHandler: requireMembership }, async (request) => {
     return { workspace: request.membership };
   });
+
+  app.register(workItemsRoutes, { prefix: "/:workspaceId/items" });
 }
