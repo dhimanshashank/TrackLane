@@ -1,0 +1,139 @@
+import { sql, type Database } from "@tracklane/db";
+import { decodeCursor, encodeCursor } from "../../lib/cursor";
+import { notFound } from "../../lib/errors";
+import type { Membership } from "../workspaces/workspaces.repository";
+import * as itemRepo from "./work-items.repository";
+import * as eventRepo from "../events/events.repository";
+import type {
+  CreateWorkItemBody,
+  ListWorkItemsQuery,
+  UpdateWorkItemBody,
+} from "./work-items.schemas";
+
+const toKey = (prefix: string, number: number) => `${prefix}-${number}`;
+
+// One transaction (U16, D11): number + item + iteration 01 + event, all or nothing.
+// Everything inside uses trx; a db call here would run outside the transaction.
+export async function createWorkItem(
+  db: Database,
+  workspace: Membership,
+  userId: string,
+  input: CreateWorkItemBody,
+) {
+  return db.transaction().execute(async (trx) => {
+    const number = await itemRepo.allocateItemNumber(trx, workspace.id);
+
+    const item = await itemRepo.insertWorkItem(trx, {
+      workspace_id: workspace.id,
+      number,
+      title: input.title,
+      description: input.description ?? null,
+      created_by: userId,
+    });
+
+    const iteration = await itemRepo.insertIteration(trx, {
+      workspace_id: workspace.id,
+      work_item_id: item.id,
+      position: 1,
+      type: input.iteration_type,
+    });
+
+    await eventRepo.insertEvent(trx, {
+      workspace_id: workspace.id,
+      work_item_id: item.id,
+      iteration_id: iteration.id,
+      actor_type: "user",
+      actor_user_id: userId,
+      action: "work_item.created",
+      payload: JSON.stringify({
+        after: { number, title: item.title, iteration_type: iteration.type },
+      }),
+    });
+
+    return { ...item, key: toKey(workspace.key_prefix, number), iteration };
+  });
+}
+
+export async function getWorkItem(db: Database, workspace: Membership, number: number) {
+  const item = await itemRepo.findWorkItemByNumber(db, workspace.id, number);
+  if (!item) throw notFound("Work item not found", "WORK_ITEM_NOT_FOUND");
+
+  return { ...item, key: toKey(workspace.key_prefix, item.number) };
+}
+
+const EDITABLE_FIELDS = ["title", "description", "status"] as const;
+
+function pick<T extends object, K extends keyof T>(source: T, keys: K[]) {
+  return Object.fromEntries(keys.map((key) => [key, source[key]])) as Partial<Pick<T, K>>;
+}
+
+export async function updateWorkItem(
+  db: Database,
+  workspace: Membership,
+  userId: string,
+  number: number,
+  patch: UpdateWorkItemBody,
+) {
+  return db.transaction().execute(async (trx) => {
+    // Locked first: a second PATCH waits here, so its `before` values are never stale.
+    const current = await itemRepo.lockWorkItemByNumber(trx, workspace.id, number);
+    if (!current) throw notFound("Work item not found", "WORK_ITEM_NOT_FOUND");
+
+    const key = toKey(workspace.key_prefix, number);
+    const changed = EDITABLE_FIELDS.filter(
+      (field) => patch[field] !== undefined && patch[field] !== current[field],
+    );
+    if (changed.length === 0) return { ...current, key };
+
+    const before = pick(current, changed);
+    const after = pick(patch, changed);
+
+    // completed_at follows status (D7). sql now() is the database clock, like every other timestamp.
+    const completedAt =
+      after.status === undefined
+        ? {}
+        : { completed_at: after.status === "done" ? sql<Date>`now()` : null };
+
+    const item = await itemRepo.updateWorkItem(trx, current.id, { ...after, ...completedAt });
+
+    // Done closes the open iteration (D11). Leaving done doesn't reopen it (D10).
+    const closedIteration =
+      after.status === "done" ? await itemRepo.closeOpenIteration(trx, current.id) : undefined;
+
+    await eventRepo.insertEvent(trx, {
+      workspace_id: workspace.id,
+      work_item_id: current.id,
+      iteration_id: closedIteration?.id ?? null,
+      actor_type: "user",
+      actor_user_id: userId,
+      action: "work_item.updated",
+      payload: JSON.stringify({ before, after }),
+    });
+
+    return { ...item, key };
+  });
+}
+
+export async function listWorkItems(
+  db: Database,
+  workspace: Membership,
+  query: ListWorkItemsQuery,
+) {
+  const rows = await itemRepo.listWorkItems(db, workspace.id, {
+    status: query.status,
+    cursor: query.cursor === undefined ? undefined : decodeCursor(query.cursor),
+    limit: query.limit + 1, // one extra row tells us whether there is a next page
+  });
+
+  const page = rows.slice(0, query.limit);
+  const last = page.at(-1);
+
+  return {
+    items: page.map(({ cursor_ts, ...item }) => ({
+      ...item,
+      key: toKey(workspace.key_prefix, item.number),
+    })),
+    next_cursor:
+      last && rows.length > query.limit ? encodeCursor({ ts: last.cursor_ts, id: last.id }) : null,
+  };
+}
