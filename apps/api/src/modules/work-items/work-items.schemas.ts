@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { branchSchema } from "../git-refs/git-refs.schemas";
+import { stageNameSchema } from "../stages/stage-name";
 import { workspaceParamsSchema } from "../workspaces/workspaces.schemas";
 
 // Must match the iterations_type_valid CHECK in migration 0002.
@@ -15,6 +17,8 @@ export const createWorkItemSchema = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(10000).optional(),
   iteration_type: z.enum(ITERATION_TYPES).default("initial_integration"),
+  branch: branchSchema.optional(),
+  stages: z.array(stageNameSchema).max(50).default([]),
 });
 
 export type CreateWorkItemBody = z.infer<typeof createWorkItemSchema>;

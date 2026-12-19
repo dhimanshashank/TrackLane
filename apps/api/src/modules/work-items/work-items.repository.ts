@@ -99,6 +99,18 @@ export async function closeOpenIteration(
     .executeTakeFirst();
 }
 
+export async function findOpenIteration(
+  trx: Database,
+  itemId: string,
+): Promise<{ id: string } | undefined> {
+  return trx
+    .selectFrom("iterations")
+    .select("id")
+    .where("work_item_id", "=", itemId)
+    .where("closed_at", "is", null)
+    .executeTakeFirst();
+}
+
 // last_entry_at as UTC text with microseconds, in the format lib/cursor.ts expects.
 const CURSOR_TS = sql<string>`to_char(last_entry_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 

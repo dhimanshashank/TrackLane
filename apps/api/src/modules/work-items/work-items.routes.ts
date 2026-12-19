@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { stagesRoutes } from "../stages/stages.routes";
 import { requireMembership } from "../workspaces/workspaces.guard";
 import {
   createWorkItemSchema,
@@ -54,4 +55,6 @@ export async function workItemsRoutes(app: FastifyInstance) {
 
     return { item };
   });
+
+  app.register(stagesRoutes, { prefix: "/:number/stages" });
 }
