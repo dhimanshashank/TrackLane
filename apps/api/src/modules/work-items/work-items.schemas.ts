@@ -23,3 +23,25 @@ export type CreateWorkItemBody = z.infer<typeof createWorkItemSchema>;
 export const workItemParamsSchema = workspaceParamsSchema.extend({
   number: z.coerce.number().int().positive().max(2_147_483_647),
 });
+
+// Must match the work_items_status_valid CHECK in migration 0002.
+export const WORK_ITEM_STATUSES = ["in_progress", "blocked", "done"] as const;
+
+// A missing field means "leave it alone"; description: null means "clear it".
+export const updateWorkItemSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(10000).nullable().optional(),
+    status: z.enum(WORK_ITEM_STATUSES).optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, "Send at least one field to update");
+
+export type UpdateWorkItemBody = z.infer<typeof updateWorkItemSchema>;
+
+export const listWorkItemsQuerySchema = z.object({
+  status: z.enum(WORK_ITEM_STATUSES).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().optional(),
+});
+
+export type ListWorkItemsQuery = z.infer<typeof listWorkItemsQuerySchema>;
