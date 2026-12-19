@@ -1,5 +1,6 @@
 import Fastify, { type FastifyError } from "fastify";
 import type { Config } from "./config";
+import { describeDbError, mapDbError } from "./lib/db-errors";
 import { HttpError } from "./lib/errors";
 import { healthRoutes } from "./routes/health";
 import type { Database } from "@tracklane/db";
@@ -71,6 +72,15 @@ export function buildApp(config: Config, { db }: { db: Database }) {
       return reply
         .code(error.statusCode)
         .send({ error: { code: "BAD_REQUEST", message: error.message } });
+    }
+
+    // Postgres rejected the data. Log which rule fired; the client gets a generic message.
+    const dbError = mapDbError(error);
+    if (dbError) {
+      request.log.warn({ db: describeDbError(error) }, "database rejected the request");
+      return reply
+        .code(dbError.statusCode)
+        .send({ error: { code: dbError.code, message: dbError.message } });
     }
 
     request.log.error({ err: error }, "unhandled error");
