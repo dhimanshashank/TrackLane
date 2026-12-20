@@ -2,6 +2,7 @@ import { sql, type Database } from "@tracklane/db";
 import { decodeCursor, encodeCursor } from "../../lib/cursor";
 import { diffFields } from "../../lib/diff";
 import { notFound } from "../../lib/errors";
+import { toKey } from "../../lib/item-key";
 import type { Membership } from "../workspaces/workspaces.repository";
 import * as itemRepo from "./work-items.repository";
 import * as eventRepo from "../events/events.repository";
@@ -12,8 +13,6 @@ import type {
   ListWorkItemsQuery,
   UpdateWorkItemBody,
 } from "./work-items.schemas";
-
-const toKey = (prefix: string, number: number) => `${prefix}-${number}`;
 
 // One transaction (U16, D11): number + item + iteration 01 + branch + stages + event, all or nothing.
 // Everything inside uses trx; a db call here would run outside the transaction.
@@ -31,6 +30,9 @@ export async function createWorkItem(
       number,
       title: input.title,
       description: input.description ?? null,
+      // A typed link, entered by hand until the v0.3 import (D2). Both set or both null (D15).
+      external_source: input.clickup_task_id ? "clickup" : null,
+      external_id: input.clickup_task_id ?? null,
       created_by: userId,
     });
 
@@ -74,6 +76,7 @@ export async function createWorkItem(
           iteration_type: iteration.type,
           branch: input.branch ?? null,
           stages: input.stages,
+          clickup_task_id: input.clickup_task_id,
         },
       }),
     });

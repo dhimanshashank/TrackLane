@@ -1,4 +1,8 @@
 import type { FastifyInstance } from "fastify";
+import { entriesRoutes } from "../entries/entries.routes";
+import { gitRefsRoutes } from "../git-refs/git-refs.routes";
+import { iterationsRoutes } from "../iterations/iterations.routes";
+import { recordRoutes } from "../record/record.routes";
 import { stagesRoutes } from "../stages/stages.routes";
 import { requireMembership } from "../workspaces/workspaces.guard";
 import {
@@ -57,4 +61,8 @@ export async function workItemsRoutes(app: FastifyInstance) {
   });
 
   app.register(stagesRoutes, { prefix: "/:number/stages" });
+  app.register(entriesRoutes, { prefix: "/:number/entries" });
+  app.register(gitRefsRoutes, { prefix: "/:number/git-refs" });
+  app.register(iterationsRoutes, { prefix: "/:number/iterations" });
+  app.register(recordRoutes, { prefix: "/:number" });
 }

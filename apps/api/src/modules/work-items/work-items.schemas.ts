@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { branchSchema } from "../git-refs/git-refs.schemas";
+import { branchSchema } from "../git-refs/branch";
 import { stageNameSchema } from "../stages/stage-name";
 import { workspaceParamsSchema } from "../workspaces/workspaces.schemas";
 
@@ -19,6 +19,7 @@ export const createWorkItemSchema = z.object({
   iteration_type: z.enum(ITERATION_TYPES).default("initial_integration"),
   branch: branchSchema.optional(),
   stages: z.array(stageNameSchema).max(50).default([]),
+  clickup_task_id: z.string().trim().min(1).max(100).optional(),
 });
 
 export type CreateWorkItemBody = z.infer<typeof createWorkItemSchema>;

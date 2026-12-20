@@ -92,7 +92,7 @@ export async function closeOpenIteration(
 ): Promise<{ id: string } | undefined> {
   return trx
     .updateTable("iterations")
-    .set({ closed_at: sql<Date>`now()` })
+    .set({ closed_at: sql<Date>`greatest(started_at, now())` })
     .where("work_item_id", "=", itemId)
     .where("closed_at", "is", null)
     .returning("id")
@@ -109,6 +109,17 @@ export async function findOpenIteration(
     .where("work_item_id", "=", itemId)
     .where("closed_at", "is", null)
     .executeTakeFirst();
+}
+
+// Moves the item to the top of the list. Not updateWorkItem: a log entry doesn't edit the item.
+export async function touchLastEntry(trx: Database, itemId: string): Promise<void> {
+  // greatest(): now() is when this transaction started, which can be before a newer entry
+  // that committed while we waited for the lock.
+  await trx
+    .updateTable("work_items")
+    .set({ last_entry_at: sql<Date>`greatest(last_entry_at, now())` })
+    .where("id", "=", itemId)
+    .execute();
 }
 
 // last_entry_at as UTC text with microseconds, in the format lib/cursor.ts expects.
