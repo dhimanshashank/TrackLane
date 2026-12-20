@@ -1,18 +1,20 @@
 import { sql, type Database } from "@tracklane/db";
 import { decodeCursor, encodeCursor } from "../../lib/cursor";
+import { diffFields } from "../../lib/diff";
 import { notFound } from "../../lib/errors";
+import { toKey } from "../../lib/item-key";
 import type { Membership } from "../workspaces/workspaces.repository";
 import * as itemRepo from "./work-items.repository";
 import * as eventRepo from "../events/events.repository";
+import * as gitRefRepo from "../git-refs/git-refs.repository";
+import * as stageRepo from "../stages/stages.repository";
 import type {
   CreateWorkItemBody,
   ListWorkItemsQuery,
   UpdateWorkItemBody,
 } from "./work-items.schemas";
 
-const toKey = (prefix: string, number: number) => `${prefix}-${number}`;
-
-// One transaction (U16, D11): number + item + iteration 01 + event, all or nothing.
+// One transaction (U16, D11): number + item + iteration 01 + branch + stages + event, all or nothing.
 // Everything inside uses trx; a db call here would run outside the transaction.
 export async function createWorkItem(
   db: Database,
@@ -28,6 +30,9 @@ export async function createWorkItem(
       number,
       title: input.title,
       description: input.description ?? null,
+      // A typed link, entered by hand until the v0.3 import (D2). Both set or both null (D15).
+      external_source: input.clickup_task_id ? "clickup" : null,
+      external_id: input.clickup_task_id ?? null,
       created_by: userId,
     });
 
@@ -38,19 +43,49 @@ export async function createWorkItem(
       type: input.iteration_type,
     });
 
-    await eventRepo.insertEvent(trx, {
+    // Every child row carries the same three keys (D19).
+    const parent = {
       workspace_id: workspace.id,
       work_item_id: item.id,
       iteration_id: iteration.id,
+    };
+
+    const gitRefs = input.branch
+      ? [await gitRefRepo.insertGitRef(trx, { ...parent, kind: "branch", ...input.branch })]
+      : [];
+
+    // An INSERT with zero rows is invalid SQL, so skip it. RETURNING promises no order, so sort.
+    const stages =
+      input.stages.length === 0
+        ? []
+        : await stageRepo.insertStages(
+            trx,
+            input.stages.map((name, index) => ({ ...parent, position: index + 1, name })),
+          );
+    stages.sort((a, b) => a.position - b.position);
+
+    await eventRepo.insertEvent(trx, {
+      ...parent,
       actor_type: "user",
       actor_user_id: userId,
       action: "work_item.created",
       payload: JSON.stringify({
-        after: { number, title: item.title, iteration_type: iteration.type },
+        after: {
+          number,
+          title: item.title,
+          iteration_type: iteration.type,
+          branch: input.branch ?? null,
+          stages: input.stages,
+          clickup_task_id: input.clickup_task_id,
+        },
       }),
     });
 
-    return { ...item, key: toKey(workspace.key_prefix, number), iteration };
+    return {
+      ...item,
+      key: toKey(workspace.key_prefix, number),
+      iteration: { ...iteration, git_refs: gitRefs, stages },
+    };
   });
 }
 
@@ -62,10 +97,6 @@ export async function getWorkItem(db: Database, workspace: Membership, number: n
 }
 
 const EDITABLE_FIELDS = ["title", "description", "status"] as const;
-
-function pick<T extends object, K extends keyof T>(source: T, keys: K[]) {
-  return Object.fromEntries(keys.map((key) => [key, source[key]])) as Partial<Pick<T, K>>;
-}
 
 export async function updateWorkItem(
   db: Database,
@@ -80,13 +111,9 @@ export async function updateWorkItem(
     if (!current) throw notFound("Work item not found", "WORK_ITEM_NOT_FOUND");
 
     const key = toKey(workspace.key_prefix, number);
-    const changed = EDITABLE_FIELDS.filter(
-      (field) => patch[field] !== undefined && patch[field] !== current[field],
-    );
-    if (changed.length === 0) return { ...current, key };
-
-    const before = pick(current, changed);
-    const after = pick(patch, changed);
+    const diff = diffFields(current, patch, EDITABLE_FIELDS);
+    if (!diff) return { ...current, key };
+    const { before, after } = diff;
 
     // completed_at follows status (D7). sql now() is the database clock, like every other timestamp.
     const completedAt =
