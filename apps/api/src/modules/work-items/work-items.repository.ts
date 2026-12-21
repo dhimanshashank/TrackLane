@@ -145,7 +145,8 @@ export async function listWorkItems(
     .select(CURSOR_TS.as("cursor_ts"))
     .where("workspace_id", "=", workspaceId);
 
-  if (status) query = query.where("status", "=", status);
+  if (status === "active") query = query.where("status", "in", ["in_progress", "blocked"]);
+  else if (status) query = query.where("status", "=", status);
 
   if (cursor) {
     query = query.where((eb) =>
@@ -158,4 +159,13 @@ export async function listWorkItems(
   }
 
   return query.orderBy("last_entry_at", "desc").orderBy("id", "desc").limit(limit).execute();
+}
+
+export async function countByStatus(db: Database, workspaceId: string) {
+  return db
+    .selectFrom("work_items")
+    .select((eb) => ["status", eb.cast<number>(eb.fn.countAll(), "integer").as("count")])
+    .where("workspace_id", "=", workspaceId)
+    .groupBy("status")
+    .execute();
 }

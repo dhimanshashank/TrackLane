@@ -1,5 +1,5 @@
-import type { Insertable } from "kysely";
-import type { Database, DB } from "@tracklane/db";
+import type { Insertable, UpdateObject } from "kysely";
+import { sql, type Database, type DB } from "@tracklane/db";
 
 export async function insertWorkspace(db: Database, values: Insertable<DB["workspaces"]>) {
   return db
@@ -40,4 +40,27 @@ export async function listWorkspacesForUser(db: Database, userId: string) {
     .where("workspace_members.user_id", "=", userId)
     .orderBy("workspaces.created_at")
     .execute();
+}
+
+// "No key update" still lets other transactions insert rows that point at this workspace.
+export async function lockWorkspace(trx: Database, workspaceId: string) {
+  return trx
+    .selectFrom("workspaces")
+    .select(["name", "key_prefix"])
+    .where("id", "=", workspaceId)
+    .forNoKeyUpdate()
+    .executeTakeFirstOrThrow();
+}
+
+export async function updateWorkspace(
+  trx: Database,
+  workspaceId: string,
+  changes: UpdateObject<DB, "workspaces">,
+) {
+  return trx
+    .updateTable("workspaces")
+    .set({ ...changes, updated_at: sql<Date>`now()` })
+    .where("id", "=", workspaceId)
+    .returning(["name", "key_prefix"])
+    .executeTakeFirstOrThrow();
 }

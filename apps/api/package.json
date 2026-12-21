@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
+    "seed:demo": "tsx --env-file-if-exists=../../.env scripts/seed-demo.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -15,11 +16,13 @@
   "type": "module",
   "dependencies": {
     "@fastify/cookie": "11.1.5",
+    "@fastify/rate-limit": "11.3.0",
     "@node-rs/argon2": "2.2.2",
     "@tracklane/db": "workspace:*",
     "@tracklane/shared": "workspace:*",
     "fastify": "^5.12.8",
     "fastify-plugin": "6.0.1",
+    "ioredis": "6.2.0",
     "kysely": "^0.29.9",
     "zod": "^4.6.7"
   },

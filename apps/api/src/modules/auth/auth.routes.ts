@@ -4,18 +4,23 @@ import * as authService from "./auth.service";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./session-token";
 import { requireUser } from "./auth.plugin";
 
-function setSessionCookie(reply: FastifyReply, token: string) {
+// Per client IP address. Guessing a password needs many tries; a person needs a few.
+const LOGIN_LIMIT = { max: 10, timeWindow: "1 minute" };
+const SIGNUP_LIMIT = { max: 10, timeWindow: "1 hour" };
+
+// Without maxAge the browser forgets the cookie when it closes.
+function setSessionCookie(reply: FastifyReply, token: string, persistent: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    ...(persistent ? { maxAge: SESSION_TTL_SECONDS } : {}),
   });
 }
 
 export async function authRoutes(app: FastifyInstance) {
-  app.post("/signup", async (request, reply) => {
+  app.post("/signup", { config: { rateLimit: SIGNUP_LIMIT } }, async (request, reply) => {
     const body = signupSchema.parse(request.body);
 
     const { user, token } = await authService.signup(app.db, body, {
@@ -23,11 +28,11 @@ export async function authRoutes(app: FastifyInstance) {
       ip: request.ip,
     });
 
-    setSessionCookie(reply, token);
+    setSessionCookie(reply, token, true);
     return reply.code(201).send({ user });
   });
 
-  app.post("/login", async (request, reply) => {
+  app.post("/login", { config: { rateLimit: LOGIN_LIMIT } }, async (request, reply) => {
     const body = loginSchema.parse(request.body);
 
     const { user, token } = await authService.login(app.db, body, {
@@ -35,7 +40,7 @@ export async function authRoutes(app: FastifyInstance) {
       ip: request.ip,
     });
 
-    setSessionCookie(reply, token);
+    setSessionCookie(reply, token, body.stay_signed_in);
     return reply.code(200).send({ user });
   });
 

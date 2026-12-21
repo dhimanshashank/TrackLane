@@ -4,6 +4,7 @@ import { diffFields } from "../../lib/diff";
 import { notFound } from "../../lib/errors";
 import { toKey } from "../../lib/item-key";
 import type { Membership } from "../workspaces/workspaces.repository";
+import { addRowDetails } from "./list-rows";
 import * as itemRepo from "./work-items.repository";
 import * as eventRepo from "../events/events.repository";
 import * as gitRefRepo from "../git-refs/git-refs.repository";
@@ -155,12 +156,23 @@ export async function listWorkItems(
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
 
+  const items = page.map(({ cursor_ts, ...item }) => ({
+    ...item,
+    key: toKey(workspace.key_prefix, item.number),
+  }));
+
   return {
-    items: page.map(({ cursor_ts, ...item }) => ({
-      ...item,
-      key: toKey(workspace.key_prefix, item.number),
-    })),
+    items: await addRowDetails(db, items),
     next_cursor:
       last && rows.length > query.limit ? encodeCursor({ ts: last.cursor_ts, id: last.id }) : null,
   };
+}
+
+// The sidebar counts (U14). A status with no items has no row, so start from zero.
+export async function countWorkItems(db: Database, workspace: Membership) {
+  const counts = { in_progress: 0, blocked: 0, done: 0 };
+  for (const row of await itemRepo.countByStatus(db, workspace.id)) {
+    counts[row.status as keyof typeof counts] = row.count;
+  }
+  return { counts };
 }

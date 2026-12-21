@@ -1,8 +1,5 @@
-import { Migrator, FileMigrationProvider } from "kysely/migration";
 import { createDb } from "./client";
-import { pathToFileURL } from "node:url";
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { createMigrator } from "./migrator";
 
 async function runMigrations() {
   const url = process.env.DATABASE_URL;
@@ -11,15 +8,7 @@ async function runMigrations() {
 
   const db = createDb(url);
 
-  const migrator = new Migrator({
-    db,
-    provider: new FileMigrationProvider({
-      fs,
-      path,
-      migrationFolder: path.join(import.meta.dirname, "../migrations"),
-      import: (filePath) => import(pathToFileURL(filePath).href),
-    }),
-  });
+  const migrator = createMigrator(db);
 
   try {
     const { error, results } = await migrator.migrateToLatest();

@@ -1,6 +1,12 @@
 import type { Database } from "@tracklane/db";
 import type { LoginBody, SignupBody } from "./auth.schemas";
-import { generateSessionToken, hashSessionToken, sessionExpiresAt } from "./session-token";
+import {
+  generateSessionToken,
+  hashSessionToken,
+  SESSION_TTL_SECONDS,
+  sessionExpiresAt,
+  SHORT_SESSION_TTL_SECONDS,
+} from "./session-token";
 import * as authRepo from "./auth.repository";
 import * as workspaceRepo from "../workspaces/workspaces.repository";
 import { hashPassword, verifyPassword } from "./password";
@@ -16,7 +22,12 @@ export interface SessionMeta {
   ip: string | null;
 }
 
-async function createSession(db: Database, userId: string, meta: SessionMeta) {
+async function createSession(
+  db: Database,
+  userId: string,
+  meta: SessionMeta,
+  ttlSeconds: number = SESSION_TTL_SECONDS,
+) {
   const token = generateSessionToken();
 
   await authRepo.insertSession(db, {
@@ -24,7 +35,7 @@ async function createSession(db: Database, userId: string, meta: SessionMeta) {
     token_hash: hashSessionToken(token),
     user_agent: meta.userAgent,
     ip: meta.ip,
-    expires_at: sessionExpiresAt(),
+    expires_at: sessionExpiresAt(new Date(), ttlSeconds),
   });
 
   return token;
@@ -79,7 +90,8 @@ export async function login(db: Database, input: LoginBody, meta: SessionMeta) {
     throw invalidCredentials();
   }
 
-  const token = await createSession(db, user.id, meta);
+  const ttl = input.stay_signed_in ? SESSION_TTL_SECONDS : SHORT_SESSION_TTL_SECONDS;
+  const token = await createSession(db, user.id, meta, ttl);
   const { password_hash: _, ...publicUser } = user;
 
   return { user: publicUser, token };

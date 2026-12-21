@@ -37,6 +37,11 @@ export async function workItemsRoutes(app: FastifyInstance) {
     return itemService.listWorkItems(app.db, request.membership!, query);
   });
 
+  // A fixed path wins over "/:number", so "counts" is never read as an item number.
+  app.get("/counts", async (request) => {
+    return itemService.countWorkItems(app.db, request.membership!);
+  });
+
   app.get("/:number", async (request) => {
     const { number } = workItemParamsSchema.parse(request.params);
 

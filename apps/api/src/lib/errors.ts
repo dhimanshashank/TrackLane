@@ -17,3 +17,5 @@ export const unauthorized = (message: string, code = "UNAUTHORIZED") =>
   new HttpError(401, code, message);
 export const forbidden = (message: string, code = "FORBIDDEN") => new HttpError(403, code, message);
 export const conflict = (message: string, code = "CONFLICT") => new HttpError(409, code, message);
+export const tooManyRequests = (message: string, code = "TOO_MANY_REQUESTS") =>
+  new HttpError(429, code, message);

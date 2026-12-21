@@ -542,7 +542,8 @@ describe("GET /workspaces/:workspaceId/items", () => {
     expect(items.map((item) => item.key)).toEqual(["TL-2", "TL-1", "TL-3"]);
     expect(next_cursor).toBeNull();
     const single = await getAs(`${itemsUrl(workspaceId)}/2`, token);
-    expect(items[0]).toEqual(single.json().item);
+    // A list row has the whole item, plus the row details.
+    expect(items[0]).toMatchObject(single.json().item);
   });
 
   it("pages through every item exactly once", async () => {

@@ -9,6 +9,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "db:migrate": "pnpm --filter @tracklane/db db:migrate",
+    "db:seed": "pnpm --filter @tracklane/api seed:demo",
     "check": "pnpm format:check && pnpm typecheck && pnpm test"
   },
   "keywords": [],

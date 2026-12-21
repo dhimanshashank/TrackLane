@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tracklane
+          # A throwaway database that only exists while this job runs.
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: tracklane
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tracklane"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6380:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://tracklane:ci-only-password@localhost:5433/tracklane
+      REDIS_URL: redis://localhost:6380
+
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the pnpm version from package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Checks formatting and types, then runs the tests (which create the test database).
+      - run: pnpm check
