@@ -1,27 +1,48 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, ApiError } from "../api/client";
+import { fetchWorkspaces } from "../api/auth";
+import { useLogout, useSession } from "../features/auth/session";
 
+// A stand-in until the app shell (W2). It proves that the session and the guard work.
 export function Home() {
-  const health = useQuery({
-    queryKey: ["health"],
-    queryFn: ({ signal }) => api<{ status: string }>("/health", { signal }),
+  const { data: user } = useSession();
+  const logout = useLogout();
+  const workspaces = useQuery({
+    queryKey: ["workspaces"],
+    queryFn: ({ signal }) => fetchWorkspaces(signal),
   });
 
-  let state: "loading" | "error" | "ok" = "loading";
-  let text = "Checking the API";
-  if (health.isError) {
-    state = "error";
-    text = `API: ${health.error instanceof ApiError ? health.error.code : "UNKNOWN"}`;
-  } else if (health.isSuccess) {
-    state = "ok";
-    text = `API: ${health.data.status}`;
-  }
+  if (!user) return null;
 
   return (
     <main className="boot">
       <h1>tracklane</h1>
-      <p className="tl-mono boot-status" data-state={state} role="status">
-        {text}
+      <p>
+        Signed in as {user.first_name} <span className="k3">({user.email})</span>
+      </p>
+
+      {workspaces.isPending && <p role="status">Loading workspaces</p>}
+      {workspaces.isError && <p role="alert">Could not load your workspaces.</p>}
+      {workspaces.data && (
+        <ul className="boot-list">
+          {workspaces.data.map((workspace) => (
+            <li key={workspace.id}>
+              <span className="tl-mono">{workspace.key_prefix}</span> {workspace.name}{" "}
+              <span className="k3">{workspace.role}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {logout.isError && <p role="alert">Could not sign out. Try again.</p>}
+      <p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
+        >
+          {logout.isPending ? "Signing out" : "Sign out"}
+        </button>
       </p>
     </main>
   );

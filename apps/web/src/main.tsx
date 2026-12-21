@@ -2,24 +2,20 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import "./styles/controls.css";
+import "./styles/auth.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router/dom";
-import { ApiError } from "./api/client";
+import { createQueryClient } from "./app/query-client";
 import { router } from "./app/router";
+import { applyTheme, readTheme } from "./lib/theme";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // A 401, 404 or 429 will not change by itself, and a retry after 429 makes the limit worse.
-      retry: (failureCount, error) => {
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
-        return failureCount < 2;
-      },
-    },
-  },
-});
+// Before the first render, so a light theme does not flash dark.
+applyTheme(readTheme());
+
+const queryClient = createQueryClient();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing in index.html");
