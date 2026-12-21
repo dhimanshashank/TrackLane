@@ -7,6 +7,10 @@ const envSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
   WEB_ORIGIN: z.url().transform((u) => new URL(u).origin),
+  // Addresses of the reverse proxies in front of the API, for example "loopback" or
+  // "10.0.0.0/8". Without it, every request seems to come from the proxy, so all users would
+  // share one rate limit. Fastify doesn't accept a hop count: a client could fake it.
+  TRUSTED_PROXIES: z.string().trim().min(1).optional(),
 });
 
 const result = envSchema.safeParse(process.env);

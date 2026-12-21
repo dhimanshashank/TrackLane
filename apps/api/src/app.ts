@@ -1,11 +1,13 @@
 import Fastify, { type FastifyError } from "fastify";
 import type { Config } from "./config";
 import { describeDbError, mapDbError } from "./lib/db-errors";
-import { HttpError } from "./lib/errors";
+import { HttpError, tooManyRequests } from "./lib/errors";
 import { healthRoutes } from "./routes/health";
 import type { Database } from "@tracklane/db";
 import { authRoutes } from "./modules/auth/auth.routes";
 import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
+import type { Redis } from "ioredis";
 import { z } from "zod";
 import { authContextPlugin } from "./modules/auth/auth.plugin";
 import { csrfPlugin } from "./lib/csrf";
@@ -17,8 +19,15 @@ declare module "fastify" {
   }
 }
 
-export function buildApp(config: Config, { db }: { db: Database }) {
+export interface AppDependencies {
+  db: Database;
+  // server.ts always passes this. Most tests leave it out, because they sign up many users.
+  rateLimit?: { redis: Redis; namespace?: string };
+}
+
+export function buildApp(config: Config, { db, rateLimit: limits }: AppDependencies) {
   const app = Fastify({
+    trustProxy: config.TRUSTED_PROXIES ?? false,
     logger:
       config.NODE_ENV === "development"
         ? {
@@ -97,6 +106,18 @@ export function buildApp(config: Config, { db }: { db: Database }) {
 
   // Cookie plugin first: it adds reply.setCookie and request.cookies, which the auth routes use.
   app.register(cookie);
+  // Registered before the routes; only routes with `config.rateLimit` are limited.
+  if (limits) {
+    app.register(rateLimit, {
+      global: false,
+      redis: limits.redis,
+      nameSpace: limits.namespace ?? "tracklane-limit-",
+      // Redis down: let people log in, rather than lock everyone out.
+      skipOnError: true,
+      errorResponseBuilder: () => tooManyRequests("Too many attempts. Try again later."),
+    });
+    app.addHook("onClose", async () => limits.redis.disconnect());
+  }
   app.register(csrfPlugin, { trustedOrigin: config.WEB_ORIGIN });
   app.register(authContextPlugin);
   app.register(healthRoutes);

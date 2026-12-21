@@ -5,24 +5,28 @@ import type { Config } from "../src/config";
 import { buildApp } from "../src/app";
 import { SESSION_COOKIE } from "../src/modules/auth/session-token";
 
-// Shared setup for the Phase 4 test files. Each file passes its own email domain, so files
-// that run in parallel never delete each other's data.
-export function useTestApp(emailDomain: string) {
+export function testConfig(): Config {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is not set; tests load it from the root .env");
   }
 
-  const config: Config = {
+  return {
     NODE_ENV: "test",
     PORT: 3000,
     LOG_LEVEL: "silent",
     DATABASE_URL: databaseUrl,
-    REDIS_URL: "redis://localhost:6380",
+    REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6380",
     WEB_ORIGIN: "http://localhost:5173",
   };
+}
 
-  const db = createDb(databaseUrl);
+// Shared setup for test files. Each file passes its own email domain, so files that run in
+// parallel never delete each other's data.
+export function useTestApp(emailDomain: string) {
+  const config = testConfig();
+
+  const db = createDb(config.DATABASE_URL);
   const app = buildApp(config, { db });
 
   beforeAll(async () => {
@@ -94,5 +98,5 @@ export function useTestApp(emailDomain: string) {
       .execute();
   }
 
-  return { db, send, newUser, newUserWithItem, laterEvents };
+  return { app, db, send, newUser, newUserWithItem, laterEvents };
 }

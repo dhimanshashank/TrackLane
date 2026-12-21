@@ -43,8 +43,9 @@ export const updateWorkItemSchema = z
 
 export type UpdateWorkItemBody = z.infer<typeof updateWorkItemSchema>;
 
+// "active" is the list filter for everything that isn't done (U11). It is not a stored status.
 export const listWorkItemsQuerySchema = z.object({
-  status: z.enum(WORK_ITEM_STATUSES).optional(),
+  status: z.enum([...WORK_ITEM_STATUSES, "active"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().optional(),
 });

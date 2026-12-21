@@ -13,6 +13,7 @@ export const signupSchema = z.object({
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().nonempty().max(128),
+  stay_signed_in: z.boolean().default(false),
 });
 
 export type SignupBody = z.infer<typeof signupSchema>;

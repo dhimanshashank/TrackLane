@@ -161,7 +161,7 @@ describe("POST /auth/login", () => {
   });
 
   it("returns 200, the user and a new session cookie", async () => {
-    const res = await login({ email, password: PASSWORD });
+    const res = await login({ email, password: PASSWORD, stay_signed_in: true });
 
     expect(res.statusCode).toBe(200);
     expect(res.json().user.email).toBe(email);

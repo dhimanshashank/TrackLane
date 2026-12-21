@@ -41,3 +41,11 @@ export async function findSessionUser(db: Database, tokenHash: string) {
     .where("sessions.expires_at", ">", new Date())
     .executeTakeFirst();
 }
+
+export async function deleteExpiredSessions(db: Database) {
+  const result = await db
+    .deleteFrom("sessions")
+    .where("expires_at", "<=", new Date())
+    .executeTakeFirstOrThrow();
+  return Number(result.numDeletedRows);
+}

@@ -1,12 +1,18 @@
 import { config } from "./config";
 import { buildApp } from "./app";
-import { createDb, type Database } from "@tracklane/db";
+import { createDb } from "@tracklane/db";
+import { createRedis } from "./lib/redis";
+import { scheduleSessionCleanup } from "./modules/auth/session-cleanup";
 
 // Wait for In-flight requests
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const db = createDb(config.DATABASE_URL);
-const app = buildApp(config, { db });
+const redis = createRedis(config.REDIS_URL, (error) =>
+  app.log.warn({ err: error }, "redis is unavailable; rate limits are off"),
+);
+const app = buildApp(config, { db, rateLimit: { redis } });
+scheduleSessionCleanup(app);
 
 try {
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
