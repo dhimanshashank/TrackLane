@@ -1,0 +1,62 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--tl-bg);
+  color: var(--tl-ink);
+  font: 400 14px/20px var(--tl-font-sans);
+  letter-spacing: -0.003em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+a {
+  color: var(--tl-ink-2);
+}
+
+a:hover {
+  color: var(--tl-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--tl-ink-2);
+  outline-offset: 1px;
+}
+
+.boot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 48px;
+}
+
+.boot p {
+  margin: 0;
+}
+
+.boot-status {
+  color: var(--tl-ink-3);
+}
+
+.boot-status[data-state="ok"] {
+  color: var(--tl-ui-text);
+}
+
+.boot-status[data-state="error"] {
+  color: var(--tl-bug-text);
+}
