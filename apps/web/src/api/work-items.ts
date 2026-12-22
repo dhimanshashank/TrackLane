@@ -49,3 +49,21 @@ export async function fetchCounts(workspaceId: string, signal?: AbortSignal) {
   const data = await api<{ counts: Counts }>(`/workspaces/${workspaceId}/items/counts`, { signal });
   return data.counts;
 }
+
+// The body of POST /workspaces/:id/items. Optional keys are left out when empty.
+export type CreateItemInput = {
+  title: string;
+  iteration_type: IterationType;
+  branch?: { repo: string; ref: string };
+  clickup_task_id?: string;
+  stages: string[];
+};
+export type CreatedItem = { id: string; number: number; key: string; title: string };
+
+export async function createItem(workspaceId: string, input: CreateItemInput) {
+  const data = await api<{ item: CreatedItem }>(`/workspaces/${workspaceId}/items`, {
+    method: "POST",
+    body: input,
+  });
+  return data.item;
+}

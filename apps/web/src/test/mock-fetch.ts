@@ -1,6 +1,10 @@
 import { vi } from "vitest";
 
-export type Handler = (request: { path: string; method: string; body: unknown }) => Response;
+export type Handler = (request: {
+  path: string;
+  method: string;
+  body: unknown;
+}) => Response | Promise<Response>;
 
 export function json(status: number, body: unknown, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {

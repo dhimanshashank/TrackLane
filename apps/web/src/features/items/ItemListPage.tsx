@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { Banner } from "../auth/Banner";
 import { useWorkspace } from "../shell/workspace-context";
 import { groupRows, parseFilter, TABS, tabCount, tabPath } from "./helpers";
@@ -11,9 +11,16 @@ const EMPTY_TEXT = {
   done: "Nothing is done yet.",
 } as const;
 
+// The new item drawer sends the number of the item it made, so its row can show itself.
+function freshNumber(state: unknown) {
+  if (typeof state !== "object" || state === null || !("fresh" in state)) return undefined;
+  return typeof state.fresh === "number" ? state.fresh : undefined;
+}
+
 export function ItemListPage() {
   const workspace = useWorkspace();
   const [params] = useSearchParams();
+  const fresh = freshNumber(useLocation().state);
   // The tab is in the URL: Back works, a link can be shared, a reload keeps the tab.
   const filter = parseFilter(params.get("status"));
   const items = useItems(workspace.id, filter);
@@ -68,7 +75,12 @@ export function ItemListPage() {
             <ul className="item-list">
               {group.rows.map((row) => (
                 <li key={row.id}>
-                  <ItemRow row={row} workspaceId={workspace.id} now={now} />
+                  <ItemRow
+                    row={row}
+                    workspaceId={workspace.id}
+                    now={now}
+                    fresh={row.number === fresh}
+                  />
                 </li>
               ))}
             </ul>
