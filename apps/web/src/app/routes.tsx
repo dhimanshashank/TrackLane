@@ -4,6 +4,7 @@ import { SignInPage } from "../features/auth/SignInPage";
 import { SignUpPage } from "../features/auth/SignUpPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
+import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { ItemListPage } from "../features/items/ItemListPage";
 import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
@@ -30,6 +31,27 @@ function appRoutes(): RouteObject[] {
           children: [
             { index: true, element: <ItemListPage /> },
             { path: "items/:number", element: <ItemPage /> },
+            {
+              path: "mcp",
+              element: (
+                <PlaceholderPage
+                  title="MCP & agents"
+                  text="Agents will read a round and write back to it from v0.5. Until then, copy a round from the item page."
+                />
+              ),
+            },
+            {
+              path: "profile",
+              element: (
+                <PlaceholderPage title="Profile" text="Your profile arrives in the next phase." />
+              ),
+            },
+            {
+              path: "settings",
+              element: (
+                <PlaceholderPage title="Settings" text="Settings arrive in the next phase." />
+              ),
+            },
           ],
         },
       ],

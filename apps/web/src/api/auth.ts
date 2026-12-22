@@ -12,6 +12,8 @@ export type Workspace = {
   name: string;
   key_prefix: string;
   role: string;
+  // Only in the list answer (GET /workspaces).
+  item_count?: number;
 };
 
 // "Nobody is signed in" is a normal answer, not an error. So 401 UNAUTHENTICATED gives null.
@@ -47,4 +49,12 @@ export function logout() {
 export async function fetchWorkspaces(signal?: AbortSignal) {
   const { workspaces } = await api<{ workspaces: Workspace[] }>("/workspaces", { signal });
   return workspaces;
+}
+
+export async function createWorkspace(body: { name: string; key_prefix: string }) {
+  const { workspace } = await api<{ workspace: Workspace }>("/workspaces", {
+    method: "POST",
+    body,
+  });
+  return workspace;
 }

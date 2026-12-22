@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { apiError, json, mockFetch } from "../../test/mock-fetch";
 import { shellMocks } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
+import { signOutFromMenu } from "../../test/shell";
 import { SESSION_ENDED_KEY } from "./session";
 
 const USER = { id: "u1", email: "ana@example.com", first_name: "Ana", last_name: null };
@@ -244,7 +245,7 @@ describe("sign out and expiry", () => {
     const { router, queryClient } = renderApp("/");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await signOutFromMenu(user);
 
     await screen.findByRole("heading", { name: "Sign in" });
     expect(router.state.location.pathname).toBe("/signin");
@@ -278,7 +279,7 @@ describe("sign out and expiry", () => {
     const user = userEvent.setup();
 
     // Sign out, then sign in again.
-    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await signOutFromMenu(user);
     await user.type(await screen.findByLabelText("Email"), "ana@example.com");
     await user.type(screen.getByLabelText("Password"), "correct horse");
     await user.click(screen.getByRole("button", { name: "Sign in" }));

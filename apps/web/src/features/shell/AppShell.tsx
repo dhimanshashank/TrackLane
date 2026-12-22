@@ -1,28 +1,26 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import type { Workspace } from "../../api/auth";
-import { PassRelayMark } from "../../components/PassRelayMark";
-import { useLogout, useSession } from "../auth/session";
-import { parseFilter, TABS, tabCount, tabPath } from "../items/helpers";
+import { Icon } from "../../components/Icon";
+import { useSidebarSlim } from "../../lib/sidebar";
 import { NewItemDrawer } from "../items/NewItemDrawer";
-import { useCounts } from "../items/queries";
 import { Palette } from "../palette/Palette";
-import { useTheme } from "../../lib/theme";
+import { Breadcrumb } from "./Breadcrumb";
+import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { Sidebar } from "./Sidebar";
 
 export function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
-  const session = useSession();
-  const logout = useLogout();
-  const counts = useCounts(workspace.id);
-  const [theme, toggleTheme] = useTheme();
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [slim] = useSidebarSlim();
   const location = useLocation();
   const [params] = useSearchParams();
 
   // <NavLink> compares the path only, not ?status=, so "current" is decided here.
   const onList = location.pathname.replace(/\/+$/, "") === `/w/${workspace.id}`;
-  const filter = parseFilter(params.get("status"));
+  const status = params.get("status");
 
   useEffect(() => {
     if (!navOpen) return;
@@ -64,53 +62,16 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
   }, []);
 
   return (
-    <div className="shell">
-      <aside id="sidebar" className="sidebar" aria-label="Workspace" data-open={navOpen}>
-        <div className="sidebar-head">
-          <PassRelayMark />
-          <div className="sidebar-title">
-            <span className="sidebar-name">{workspace.name}</span>
-            <span className="tl-mono k3">{workspace.key_prefix}</span>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav" aria-label="Main">
-          <p className="sidebar-group k3">Ledger</p>
-          {TABS.map((tab) => (
-            <Link
-              key={tab.id}
-              to={tabPath(workspace.id, tab.id)}
-              className="nav-link"
-              aria-current={onList && tab.id === filter ? "page" : undefined}
-              onClick={() => setNavOpen(false)}
-            >
-              <span>{tab.label}</span>
-              <span className="tl-mono k3">{tabCount(counts.data, tab.id)}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="sidebar-foot">
-          <span className="sidebar-user">{session.data?.first_name}</span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          >
-            {theme === "dark" ? "Light" : "Dark"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={logout.isPending}
-            onClick={() => logout.mutate()}
-          >
-            {logout.isPending ? "Signing out" : "Sign out"}
-          </button>
-          {logout.isError && <p role="alert">Could not sign out. Try again.</p>}
-        </div>
-      </aside>
+    <div className="shell" data-slim={slim}>
+      <Sidebar
+        workspace={workspace}
+        open={navOpen}
+        onClose={() => setNavOpen(false)}
+        onSearch={() => setPalOpen(true)}
+        onNewWorkspace={() => setWorkspaceOpen(true)}
+        onList={onList}
+        status={status}
+      />
 
       <div
         className="scrim"
@@ -123,22 +84,15 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
         <header className="topbar">
           <button
             type="button"
-            className="btn btn-secondary menu-button"
+            className="icon-btn menu-button"
+            aria-label="Menu"
             aria-expanded={navOpen}
             aria-controls="sidebar"
             onClick={() => setNavOpen((open) => !open)}
           >
-            Menu
+            <Icon name="panel" />
           </button>
-          <span className="tl-mono k3">{workspace.key_prefix}</span>
-          <button
-            type="button"
-            className="btn btn-secondary search-button"
-            aria-keyshortcuts="Control+K Meta+K"
-            onClick={() => setPalOpen(true)}
-          >
-            Search
-          </button>
+          <Breadcrumb workspace={workspace} status={status} />
           <button
             type="button"
             className="btn btn-primary new-button"
@@ -158,6 +112,7 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
         onNew={() => setNewOpen(true)}
       />
       <NewItemDrawer workspace={workspace} open={newOpen} onClose={() => setNewOpen(false)} />
+      <NewWorkspaceDialog open={workspaceOpen} onClose={() => setWorkspaceOpen(false)} />
     </div>
   );
 }

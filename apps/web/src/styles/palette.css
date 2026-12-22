@@ -57,10 +57,3 @@
 }
 
 /* The Search button takes the free space, so Search and New work item sit together on the right. */
-.search-button {
-  margin-left: auto;
-}
-
-.search-button + .new-button {
-  margin-left: 0;
-}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { useDocumentTitle } from "../../lib/document-title";
@@ -17,6 +17,7 @@ import { buildPacket } from "./packet";
 import { RoundsPipe } from "./RoundsPipe";
 import { StagesPanel } from "./StagesPanel";
 import { StartRoundPanel } from "./StartRoundPanel";
+import { usePins } from "../../lib/pins";
 import { StatusMenu } from "./StatusMenu";
 
 export function ItemPage() {
@@ -35,7 +36,23 @@ function ItemScreen({ number }: { number: number }) {
   const copyTimer = useRef<number | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
+  const pins = usePins(workspace.id);
+  const { refresh } = pins;
+
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  // A pin keeps the title and the round type of the day it was made. A visit renews them.
+  const recordData = record.data;
+  useEffect(() => {
+    if (!recordData) return;
+    const newest = latestRound(recordData.iterations);
+    refresh({
+      number: recordData.item.number,
+      key: `${workspace.key_prefix}-${recordData.item.number}`,
+      title: recordData.item.title,
+      type: newest?.type ?? null,
+    });
+  }, [recordData, refresh, workspace.key_prefix]);
   useDocumentTitle(
     record.data ? `${workspace.key_prefix}-${number} ${record.data.item.title}` : undefined,
   );
@@ -80,12 +97,6 @@ function ItemScreen({ number }: { number: number }) {
 
   return (
     <div className="item-page">
-      <nav aria-label="Breadcrumb" className="item-crumbs k3">
-        <Link to={`/w/${workspace.id}`}>Active work</Link>
-        <span aria-hidden="true">/</span>
-        <span className="tl-mono">{key}</span>
-      </nav>
-
       <div className="item-bar">
         <span className="tl-mono item-key">{key}</span>
         <StatusMenu
@@ -106,6 +117,29 @@ function ItemScreen({ number }: { number: number }) {
               : copy === "failed"
                 ? "Could not copy"
                 : "Copy for Claude Code"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-pressed={pins.isPinned(item.number)}
+            aria-disabled={(pins.full && !pins.isPinned(item.number)) || undefined}
+            title={
+              pins.full && !pins.isPinned(item.number)
+                ? "Unpin an item first. The sidebar keeps five."
+                : "Keep this item in the sidebar"
+            }
+            onClick={() => {
+              if (pins.isPinned(item.number)) pins.unpin(item.number);
+              else
+                pins.pin({
+                  number: item.number,
+                  key,
+                  title: item.title,
+                  type: last.type,
+                });
+            }}
+          >
+            {pins.isPinned(item.number) ? "Pinned" : "Pin"}
           </button>
           <button
             type="button"

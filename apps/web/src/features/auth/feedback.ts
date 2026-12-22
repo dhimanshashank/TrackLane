@@ -48,6 +48,14 @@ export function toFormFeedback(error: unknown): FormFeedback {
           retryAfter: error.retryAfter,
           fieldErrors: {},
         };
+      case "WORKSPACE_LIMIT_REACHED":
+        return {
+          banner: {
+            title: "You have reached the limit",
+            text: "You can own up to 10 workspaces. Use one of them, or ask us to raise it.",
+          },
+          fieldErrors: {},
+        };
       case "VALIDATION_ERROR": {
         const fieldErrors = readFieldErrors(error.details);
         if (Object.keys(fieldErrors).length > 0) return { fieldErrors };

@@ -76,6 +76,20 @@ export function Palette({ workspace, open, onClose, onNew }: Props) {
         run: go(tabPath(workspace.id, "done")),
       },
       {
+        id: "profile",
+        label: "Your profile",
+        hint: "Go to",
+        keywords: "account me",
+        run: go(`/w/${workspace.id}/profile`),
+      },
+      {
+        id: "settings",
+        label: "Open settings",
+        hint: "Go to",
+        keywords: "account password preferences",
+        run: go(`/w/${workspace.id}/settings`),
+      },
+      {
         id: "theme",
         label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
         hint: "Action",
