@@ -4,7 +4,7 @@ import { SignInPage } from "../features/auth/SignInPage";
 import { SignUpPage } from "../features/auth/SignUpPage";
 import { NotFound } from "../pages/NotFound";
 import { ItemListPage } from "../features/items/ItemListPage";
-import { ItemPlaceholder } from "../features/items/ItemPlaceholder";
+import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
 import { WorkspaceRedirect } from "../features/shell/WorkspaceRedirect";
 
@@ -20,7 +20,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <ItemListPage /> },
           // The item screen comes in W4.
-          { path: "items/:number", element: <ItemPlaceholder /> },
+          { path: "items/:number", element: <ItemPage /> },
         ],
       },
     ],

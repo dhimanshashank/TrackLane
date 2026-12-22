@@ -2,7 +2,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { apiError, json, mockFetch, type Handler } from "../../test/mock-fetch";
-import { itemsPath, makeRow, NO_COUNTS } from "../../test/fixtures";
+import {
+  itemsPath,
+  makeRecord,
+  makeRound,
+  makeRow,
+  NO_COUNTS,
+  recordPath,
+  streamPath,
+} from "../../test/fixtures";
 import { renderApp } from "../../test/render";
 
 const USER = { id: "u1", email: "ana@example.com", first_name: "Ana", last_name: null };
@@ -84,13 +92,17 @@ describe("item list", () => {
   });
 
   it("links a row to the item screen", async () => {
-    app({ [itemsPath("w1", "active")]: () => page([makeRow(14)]) });
+    app({
+      [itemsPath("w1", "active")]: () => page([makeRow(14)]),
+      [recordPath("w1", 14)]: () => json(200, makeRecord(14, [makeRound(1)], { title: "Export" })),
+      [streamPath("w1", 14, 1)]: () => json(200, { items: [], next_cursor: null }),
+    });
     const { router } = renderApp("/w/w1");
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("link", { name: /DEMO-14/ }));
     expect(router.state.location.pathname).toBe("/w/w1/items/14");
-    await screen.findByRole("heading", { name: "DEMO-14" });
+    await screen.findByRole("heading", { name: "Export" });
   });
 
   it("changes the URL and the request when a tab is clicked", async () => {
