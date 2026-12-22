@@ -1,12 +1,13 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 import { Banner } from "../auth/Banner";
+import { useDocumentTitle } from "../../lib/document-title";
 import { useWorkspace } from "../shell/workspace-context";
 import { groupRows, parseFilter, TABS, tabCount, tabPath } from "./helpers";
 import { ItemRow } from "./ItemRow";
 import { useCounts, useItems } from "./queries";
 
 const EMPTY_TEXT = {
-  active: "No active work.",
+  active: "No active work. Press n to add your first item.",
   blocked: "Nothing is blocked.",
   done: "Nothing is done yet.",
 } as const;
@@ -30,6 +31,7 @@ export function ItemListPage() {
   const rows = items.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = groupRows(rows, filter);
   const title = TABS.find((tab) => tab.id === filter)?.label;
+  useDocumentTitle(title);
 
   return (
     <div className="page">

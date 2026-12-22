@@ -84,6 +84,8 @@ export function fetchRecord(workspaceId: string, number: number, signal?: AbortS
   return api<ItemRecord>(`${itemPath(workspaceId, number)}/record`, { signal });
 }
 
+export const STREAM_PAGE_SIZE = 30;
+
 export function fetchStream(
   workspaceId: string,
   number: number,
@@ -92,7 +94,7 @@ export function fetchStream(
   before: string | undefined,
   signal?: AbortSignal,
 ) {
-  const params = new URLSearchParams({ filter, limit: "30" });
+  const params = new URLSearchParams({ filter, limit: String(STREAM_PAGE_SIZE) });
   if (before) params.set("before", before);
   return api<StreamPage>(
     `${itemPath(workspaceId, number)}/iterations/${position}/stream?${params}`,
@@ -143,4 +145,16 @@ export async function postRound(workspaceId: string, number: number, round: NewR
     { method: "POST", body: round },
   );
   return data.iteration;
+}
+
+export function patchEntry(
+  workspaceId: string,
+  number: number,
+  entryId: string,
+  patch: { body?: string; kind?: EntryKind },
+) {
+  return api<unknown>(`${itemPath(workspaceId, number)}/entries/${entryId}`, {
+    method: "PATCH",
+    body: patch,
+  });
 }

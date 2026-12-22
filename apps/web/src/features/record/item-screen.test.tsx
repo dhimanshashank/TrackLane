@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ItemRecord, StreamEvent } from "../../api/record";
 import { apiError, json, mockFetch, type Handler } from "../../test/mock-fetch";
 import {
@@ -586,7 +586,7 @@ describe("item screen: rounds and status", () => {
     ).toBe(false);
   });
 
-  it("marks the item done and can reopen it", async () => {
+  it("marks the item done from the status menu and can reopen it", async () => {
     const { state, calls } = setup(
       twoRounds(),
       {},
@@ -597,12 +597,15 @@ describe("item screen: rounds and status", () => {
     renderApp("/w/w1/items/14");
     const user = userEvent.setup();
 
-    const markDone = await screen.findByRole("button", { name: "Mark done" });
+    await user.click(
+      await screen.findByRole("button", { name: "Status: In progress. Change status" }),
+    );
     state.record = makeRecord(14, twoRounds().iterations, { status: "done" });
-    await user.click(markDone);
+    await user.click(screen.getByRole("menuitemradio", { name: /^Done/ }));
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "done" });
 
-    await user.click(await screen.findByRole("button", { name: "Reopen" }));
+    await user.click(await screen.findByRole("button", { name: "Status: Done. Change status" }));
+    await user.click(screen.getByRole("menuitemradio", { name: /^In progress/ }));
     expect(calls.filter((c) => c.method === "PATCH")[1]?.body).toEqual({ status: "in_progress" });
   });
 });
@@ -656,5 +659,361 @@ describe("item screen: header", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ description: null });
+  });
+});
+
+// An entry that the signed-in user (u1) wrote, and one that someone else wrote.
+const mine = (id: number, body: string) =>
+  makeEvent(id, {
+    actor_user_id: "u1",
+    entry: { id: `e${id}`, kind: "progress", body, author_type: "user", edited_at: null },
+  });
+const theirs = (id: number, body: string) =>
+  makeEvent(id, {
+    actor_user_id: "u2",
+    entry: { id: `e${id}`, kind: "progress", body, author_type: "user", edited_at: null },
+  });
+
+describe("item screen: editing an entry", () => {
+  it("shows Edit on your own entries only", async () => {
+    setup(twoRounds(), { 2: [theirs(2, "Not mine"), mine(1, "Mine")] });
+    renderApp("/w/w1/items/14");
+
+    await screen.findByText("Mine");
+    expect(screen.getAllByRole("button", { name: /Edit this progress entry/ })).toHaveLength(1);
+  });
+
+  it("does not offer Edit for an agent entry", async () => {
+    setup(twoRounds(), {
+      2: [
+        makeEvent(1, {
+          actor_type: "agent",
+          actor_user_id: null,
+          entry: {
+            id: "e1",
+            kind: "progress",
+            body: "From an agent",
+            author_type: "agent",
+            edited_at: null,
+          },
+        }),
+      ],
+    });
+    renderApp("/w/w1/items/14");
+    await screen.findByText("From an agent");
+    expect(screen.queryByRole("button", { name: /Edit this/ })).toBeNull();
+  });
+
+  it("saves the trimmed text and shows the new version", async () => {
+    const { calls } = setup(
+      twoRounds(),
+      { 2: [mine(1, "Old text")] },
+      {
+        [`PATCH ${ITEM}/entries/e1`]: () => json(200, { entry: {} }),
+      },
+    );
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Edit this progress entry/ }));
+    const box = screen.getByRole("textbox", { name: "Edit entry" });
+    await user.clear(box);
+    await user.type(box, "  New text  ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ body: "New text" });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Edit entry" })).toBeNull());
+  });
+
+  it("sends nothing when the text did not change, and Escape cancels", async () => {
+    const { calls } = setup(twoRounds(), { 2: [mine(1, "Same")] });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Edit this progress entry/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    expect(screen.queryByRole("textbox", { name: "Edit entry" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /Edit this progress entry/ }));
+    await user.type(screen.getByRole("textbox", { name: "Edit entry" }), " more{Escape}");
+    expect(screen.queryByRole("textbox", { name: "Edit entry" })).toBeNull();
+    expect(screen.getByText("Same")).toBeTruthy();
+  });
+
+  it("refuses an empty text without a request", async () => {
+    const { calls } = setup(twoRounds(), { 2: [mine(1, "Text")] });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Edit this progress entry/ }));
+    await user.clear(screen.getByRole("textbox", { name: "Edit entry" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    screen.getByText("Write something, or cancel.");
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("keeps the editor open with the reason when the API refuses", async () => {
+    setup(
+      twoRounds(),
+      { 2: [mine(1, "Text")] },
+      {
+        [`PATCH ${ITEM}/entries/e1`]: () => apiError(403, "NOT_ENTRY_AUTHOR"),
+      },
+    );
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Edit this progress entry/ }));
+    await user.type(screen.getByRole("textbox", { name: "Edit entry" }), " more");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Only the author can edit this entry.");
+    expect(screen.getByRole("textbox", { name: "Edit entry" })).toBeTruthy();
+  });
+
+  it("lets you edit in a closed round", async () => {
+    setup(twoRounds(), { 1: [mine(1, "Old round text")] });
+    renderApp("/w/w1/items/14?round=1");
+    await screen.findByText("Old round text");
+    expect(screen.getByRole("button", { name: /Edit this progress entry/ })).toBeTruthy();
+  });
+});
+
+describe("item screen: copy for Claude Code", () => {
+  it("copies the packet with the log that the server holds now", async () => {
+    let copied = "";
+    // user-event puts its own clipboard on navigator when it is set up, so set it up first.
+    const user = userEvent.setup();
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: async (text: string) => void (copied = text) },
+    });
+    setup(
+      twoRounds(),
+      { 2: [mine(1, "A decision was made")] },
+      {
+        [streamPath("w1", 14, 2, "log")]: () => json(200, PAGE([mine(1, "A decision was made")])),
+      },
+    );
+    renderApp("/w/w1/items/14");
+
+    await user.click(await screen.findByRole("button", { name: "Copy for Claude Code" }));
+    await screen.findByRole("button", { name: "Copied" });
+    expect(copied).toContain("# DEMO-14 Export reports");
+    expect(copied).toContain("A decision was made");
+    expect(copied).toContain("## Round 2: Bug fix");
+  });
+
+  it("says so when the clipboard refuses", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: async () => Promise.reject(new Error("denied")) },
+    });
+    setup(twoRounds(), {}, { [streamPath("w1", 14, 2, "log")]: () => json(200, PAGE([])) });
+    renderApp("/w/w1/items/14");
+
+    await user.click(await screen.findByRole("button", { name: "Copy for Claude Code" }));
+    await screen.findByRole("button", { name: "Could not copy" });
+  });
+});
+
+describe("item screen: details", () => {
+  it("puts the key and the title in the tab title, and restores it", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    await waitFor(() => expect(document.title).toBe("DEMO-14 Export reports · Tracklane"));
+    cleanup();
+    expect(document.title).toBe("Tracklane");
+  });
+
+  it("moves the focus to the title after a new round starts", async () => {
+    setup(
+      twoRounds(),
+      {},
+      {
+        [`POST ${ITEM}/iterations`]: () => json(201, { iteration: { position: 3 } }),
+      },
+    );
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Start round 3" }));
+    const panel = within(screen.getByRole("form", { name: "Start round 3" }));
+    await user.type(panel.getByRole("textbox"), "Another go");
+    await user.click(panel.getByRole("button", { name: "Start round 3" }));
+
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Start round 3" })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Export reports" }));
+  });
+
+  it("shows a loading state first", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const record = twoRounds();
+    setup(
+      record,
+      {},
+      {
+        [recordPath("w1", 14)]: async () => {
+          await held;
+          return json(200, record);
+        },
+      },
+    );
+    renderApp("/w/w1/items/14");
+    await screen.findByRole("status", { name: "Loading the item" });
+    release();
+    await screen.findByRole("heading", { name: "Export reports" });
+    expect(screen.queryByRole("status", { name: "Loading the item" })).toBeNull();
+  });
+});
+
+describe("item screen: status menu", () => {
+  const trigger = (name = "Status: In progress. Change status") =>
+    screen.findByRole("button", { name });
+
+  it("lists the three statuses, marks the current one, and says what Done does", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    const options = screen.getAllByRole("menuitemradio");
+    expect(options.map((o) => o.textContent?.split(/(?=[A-Z][a-z])/)[0])).toHaveLength(3);
+    expect(
+      screen.getByRole("menuitemradio", { name: /^In progress/ }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("menuitemradio", { name: /^Blocked/ }).getAttribute("aria-checked"),
+    ).toBe("false");
+    // Round 2 is the open round, so Done closes it.
+    expect(screen.getByText("Finishes the work. Closes round 2.")).toBeTruthy();
+    expect(screen.getByText("Waiting on something. Log a blocker to say what.")).toBeTruthy();
+  });
+
+  it("sends the new status when Blocked is picked", async () => {
+    const { calls } = setup(twoRounds(), {}, { [`PATCH ${ITEM}`]: () => json(200, { item: {} }) });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    await user.click(screen.getByRole("menuitemradio", { name: /^Blocked/ }));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "blocked" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("sends nothing when the current status is picked again", async () => {
+    const { calls } = setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    await user.click(screen.getByRole("menuitemradio", { name: /^In progress/ }));
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("opens on the current status and moves with the arrow keys, Enter picks", async () => {
+    const { calls } = setup(twoRounds(), {}, { [`PATCH ${ITEM}`]: () => json(200, { item: {} }) });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    (await trigger()).focus();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitemradio", { name: /^In progress/ }),
+    );
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(screen.getByRole("menuitemradio", { name: /^Blocked/ }));
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitemradio", { name: /^In progress/ }),
+    );
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(screen.getByRole("menuitemradio", { name: /^Done/ }));
+    await user.keyboard("{Home}{ArrowDown}{Enter}");
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "blocked" });
+  });
+
+  it("puts the focus on the status that is set now, not on the first one", async () => {
+    setup(makeRecord(14, twoRounds().iterations, { status: "blocked" }));
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger("Status: Blocked. Change status"));
+    expect(document.activeElement).toBe(screen.getByRole("menuitemradio", { name: /^Blocked/ }));
+  });
+
+  it("closes on Escape and gives the focus back to the button", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    const button = await trigger();
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("closes when you click outside", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    await user.click(screen.getByRole("heading", { name: "Export reports" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("says that a done item is reopened and that the rounds stay closed", async () => {
+    setup(makeRecord(14, twoRounds().iterations, { status: "done" }));
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger("Status: Done. Change status"));
+    expect(screen.getByText("Opens the item again. Start a new round to add work.")).toBeTruthy();
+  });
+
+  it("shows Saving and blocks a second pick while the change is on its way", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const { calls } = setup(
+      twoRounds(),
+      {},
+      {
+        [`PATCH ${ITEM}`]: async () => {
+          await held;
+          return json(200, { item: {} });
+        },
+      },
+    );
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    await user.click(screen.getByRole("menuitemradio", { name: /^Blocked/ }));
+    const saving = await screen.findByRole("button", { name: /Change status/ });
+    expect(saving.textContent).toContain("Saving");
+    expect(saving.getAttribute("aria-disabled")).toBe("true");
+    await user.click(saving);
+    expect(screen.queryByRole("menu")).toBeNull();
+    release();
+    await waitFor(() => expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1));
+    // The button keeps the focus through the change, so a keyboard user is not sent to the body.
+    await waitFor(() => expect(document.activeElement).toBe(saving));
+  });
+
+  it("shows the reason when the API refuses, and keeps the old status", async () => {
+    setup(twoRounds(), {}, { [`PATCH ${ITEM}`]: () => apiError(404, "WORK_ITEM_NOT_FOUND") });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    await user.click(await trigger());
+    await user.click(screen.getByRole("menuitemradio", { name: /^Blocked/ }));
+    await screen.findByText("This item does not exist any more.");
+    await trigger();
   });
 });

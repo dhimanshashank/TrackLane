@@ -1,0 +1,66 @@
+/* The ⌘K palette. */
+
+.palette {
+  width: min(560px, calc(100vw - 32px));
+  margin: 15vh auto 0;
+  padding: 0;
+  background: var(--tl-elevated);
+  color: var(--tl-ink);
+  border: 1px solid var(--tl-border-strong);
+  border-radius: var(--tl-radius-card);
+  box-shadow: var(--tl-shadow-overlay);
+}
+
+.palette::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.palette-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid var(--tl-border);
+  font: 400 15px/20px var(--tl-font-sans);
+}
+
+.palette-list {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.palette-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  white-space: pre;
+  cursor: pointer;
+}
+
+.palette-row > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette-row[aria-selected="true"] {
+  background: var(--tl-hover);
+}
+
+.palette-empty {
+  padding: 8px 16px;
+}
+
+/* The Search button takes the free space, so Search and New work item sit together on the right. */
+.search-button {
+  margin-left: auto;
+}
+
+.search-button + .new-button {
+  margin-left: 0;
+}

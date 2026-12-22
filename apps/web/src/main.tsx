@@ -8,6 +8,7 @@ import "./styles/shell.css";
 import "./styles/list.css";
 import "./styles/drawer.css";
 import "./styles/item.css";
+import "./styles/palette.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";

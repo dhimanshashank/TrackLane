@@ -38,24 +38,6 @@
   font-weight: 500;
 }
 
-.item-status {
-  padding: 2px 8px;
-  border: 1px solid var(--tl-border-strong);
-  border-radius: var(--tl-radius-badge);
-  font-size: 12px;
-  color: var(--tl-ink-2);
-}
-
-.item-status[data-status="blocked"] {
-  color: var(--tl-bug-text);
-  border-color: var(--tl-bug);
-}
-
-.item-status[data-status="done"] {
-  color: var(--tl-ui-text);
-  border-color: var(--tl-ui);
-}
-
 .item-actions {
   display: flex;
   gap: 8px;
@@ -480,4 +462,122 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
+}
+
+.link-button {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--tl-ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--tl-ink);
+}
+
+.entry-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry-edit p {
+  margin: 0;
+}
+
+/* The status menu: a button with the status now, and a list of the three statuses. */
+.status-menu {
+  position: relative;
+}
+
+.status-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--tl-surface);
+  color: var(--tl-ink);
+  border: 1px solid var(--tl-border-strong);
+  border-radius: var(--tl-radius-badge);
+  font: 500 13px/20px var(--tl-font-sans);
+  cursor: pointer;
+}
+
+.status-trigger[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.status-trigger:hover:not([aria-disabled="true"]) {
+  background: var(--tl-hover);
+}
+
+.status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tl-init);
+}
+
+.status-dot[data-status="blocked"] {
+  background: var(--tl-bug);
+}
+
+.status-dot[data-status="done"] {
+  background: var(--tl-ui);
+}
+
+.status-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(320px, calc(100vw - 48px));
+  padding: 4px;
+  background: var(--tl-elevated);
+  border: 1px solid var(--tl-border-strong);
+  border-radius: var(--tl-radius-control);
+  box-shadow: var(--tl-shadow-overlay);
+}
+
+.status-option {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 14px;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--tl-ink);
+  border: 0;
+  border-radius: var(--tl-radius-badge);
+  font: 400 14px/20px var(--tl-font-sans);
+  cursor: pointer;
+}
+
+.status-option .status-dot {
+  margin-top: 6px;
+}
+
+.status-option:hover,
+.status-option:focus-visible {
+  background: var(--tl-hover);
+}
+
+.status-option-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.status-option-text .k3 {
+  font-size: 12px;
+  line-height: 16px;
 }

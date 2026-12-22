@@ -6,11 +6,13 @@ import { useLogout, useSession } from "../auth/session";
 import { parseFilter, TABS, tabCount, tabPath } from "../items/helpers";
 import { NewItemDrawer } from "../items/NewItemDrawer";
 import { useCounts } from "../items/queries";
+import { Palette } from "../palette/Palette";
 import { useTheme } from "../../lib/theme";
 
 export function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [palOpen, setPalOpen] = useState(false);
   const session = useSession();
   const logout = useLogout();
   const counts = useCounts(workspace.id);
@@ -44,6 +46,18 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
       }
       event.preventDefault();
       setNewOpen(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Ctrl or Cmd and K opens the palette, also from inside a field. The same keys close it.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPalOpen((open) => !open);
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -119,6 +133,14 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
           <span className="tl-mono k3">{workspace.key_prefix}</span>
           <button
             type="button"
+            className="btn btn-secondary search-button"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setPalOpen(true)}
+          >
+            Search
+          </button>
+          <button
+            type="button"
             className="btn btn-primary new-button"
             aria-keyshortcuts="n"
             onClick={() => setNewOpen(true)}
@@ -129,6 +151,12 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
         <main className="content">{children}</main>
       </div>
 
+      <Palette
+        workspace={workspace}
+        open={palOpen}
+        onClose={() => setPalOpen(false)}
+        onNew={() => setNewOpen(true)}
+      />
       <NewItemDrawer workspace={workspace} open={newOpen} onClose={() => setNewOpen(false)} />
     </div>
   );
