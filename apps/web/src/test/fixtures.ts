@@ -1,3 +1,4 @@
+import type { ItemRecord, RecordItem, Round, RoundStage, StreamEvent } from "../api/record";
 import type { Counts, ItemsPage, WorkItemRow } from "../api/work-items";
 import { json, type Handler } from "./mock-fetch";
 
@@ -38,4 +39,90 @@ export function shellMocks(workspaceId = "w1"): Record<string, Handler> {
     [itemsPath(workspaceId, "active")]: () => json(200, EMPTY_PAGE),
     [`GET /workspaces/${workspaceId}/items/counts`]: () => json(200, { counts: NO_COUNTS }),
   };
+}
+
+// ---- the item screen ----
+
+export function makeStage(n: number, overrides: Partial<RoundStage> = {}): RoundStage {
+  return {
+    id: `stage-${n}`,
+    position: n,
+    name: `Stage ${n}`,
+    status: "pending",
+    completed_at: null,
+    ...overrides,
+  };
+}
+
+export function makeRound(position: number, overrides: Partial<Round> = {}): Round {
+  return {
+    id: `round-${position}`,
+    position,
+    type: "initial_integration",
+    summary: null,
+    started_at: "2026-11-02T10:00:00.000Z",
+    closed_at: null,
+    entry_count: 0,
+    stages: [],
+    git_refs: [],
+    ...overrides,
+  };
+}
+
+export function makeRecord(
+  number: number,
+  rounds: Round[] = [makeRound(1)],
+  item: Partial<RecordItem> = {},
+): ItemRecord {
+  return {
+    item: {
+      id: `item-${number}`,
+      number,
+      key: `DEMO-${number}`,
+      title: `Item ${number}`,
+      description: null,
+      status: "in_progress",
+      completed_at: null,
+      last_entry_at: "2026-11-16T10:00:00.000Z",
+      created_at: "2026-11-02T10:00:00.000Z",
+      updated_at: "2026-11-16T10:00:00.000Z",
+      external_source: null,
+      external_id: null,
+      ...item,
+    },
+    iterations: rounds,
+  };
+}
+
+export function makeEvent(id: number, overrides: Partial<StreamEvent> = {}): StreamEvent {
+  return {
+    id: String(id),
+    action: "entry.added",
+    actor_type: "user",
+    actor_user_id: "user-1",
+    payload: {},
+    created_at: "2026-11-16T09:00:00.000Z",
+    entry: {
+      id: `entry-${id}`,
+      kind: "progress",
+      body: `Entry ${id}`,
+      author_type: "user",
+      edited_at: null,
+    },
+    ...overrides,
+  };
+}
+
+export const recordPath = (ws: string, number: number) =>
+  `GET /workspaces/${ws}/items/${number}/record`;
+
+export function streamPath(
+  ws: string,
+  number: number,
+  position: number,
+  filter = "all",
+  before?: string,
+) {
+  const beforePart = before ? `&before=${before}` : "";
+  return `GET /workspaces/${ws}/items/${number}/iterations/${position}/stream?filter=${filter}&limit=30${beforePart}`;
 }
