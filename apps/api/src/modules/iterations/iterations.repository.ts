@@ -77,3 +77,21 @@ export async function copyBranches(trx: Database, fromId: string, toId: string) 
     .returning(GIT_REF_COLUMNS)
     .execute();
 }
+
+export async function findIterationByPosition(trx: Database, itemId: string, position: number) {
+  return trx
+    .selectFrom("iterations")
+    .select(["id", "position", "type", "summary", "started_at", "closed_at"])
+    .where("work_item_id", "=", itemId)
+    .where("position", "=", position)
+    .executeTakeFirst();
+}
+
+export async function updateSummary(trx: Database, iterationId: string, summary: string | null) {
+  return trx
+    .updateTable("iterations")
+    .set({ summary })
+    .where("id", "=", iterationId)
+    .returning(["id", "position", "type", "summary", "started_at", "closed_at"])
+    .executeTakeFirstOrThrow();
+}

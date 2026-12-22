@@ -127,6 +127,7 @@ const CURSOR_TS = sql<string>`to_char(last_entry_at at time zone 'UTC', 'YYYY-MM
 
 export interface ListWorkItemsOptions {
   status: string | undefined;
+  type: string | undefined;
   cursor: Cursor | undefined;
   limit: number;
 }
@@ -137,7 +138,7 @@ export async function listWorkItems(
   workspaceId: string,
   options: ListWorkItemsOptions,
 ): Promise<(WorkItem & { cursor_ts: string })[]> {
-  const { status, cursor, limit } = options;
+  const { status, type, cursor, limit } = options;
 
   let query = db
     .selectFrom("work_items")
@@ -147,6 +148,21 @@ export async function listWorkItems(
 
   if (status === "active") query = query.where("status", "in", ["in_progress", "blocked"]);
   else if (status) query = query.where("status", "=", status);
+
+  if (type) {
+    query = query.where((eb) =>
+      eb(
+        eb
+          .selectFrom("iterations")
+          .select("iterations.type")
+          .whereRef("iterations.work_item_id", "=", "work_items.id")
+          .orderBy("iterations.position", "desc")
+          .limit(1),
+        "=",
+        type,
+      ),
+    );
+  }
 
   if (cursor) {
     query = query.where((eb) =>

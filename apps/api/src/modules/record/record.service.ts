@@ -15,6 +15,38 @@ function inIteration<T extends { iteration_id: string }>(rows: T[], iterationId:
     .map(({ iteration_id: _, ...row }) => row);
 }
 
+const emptyCounts = () => ({ progress: 0, decision: 0, blocker: 0, context: 0 });
+
+// What the filter bar and the briefing strip show for one iteration.
+function entryFacts(
+  iterationId: string,
+  counts: Awaited<ReturnType<typeof recordRepo.countEntries>>,
+  latest: Awaited<ReturnType<typeof recordRepo.latestKeyEntries>>,
+) {
+  const entryCounts = { ...emptyCounts(), agent: 0 };
+  let total = 0;
+  for (const row of counts) {
+    if (row.iteration_id !== iterationId) continue;
+    entryCounts[row.kind as keyof ReturnType<typeof emptyCounts>] += row.count;
+    if (row.author_type === "agent") entryCounts.agent += row.count;
+    total += row.count;
+  }
+
+  const newest = (kind: string) => {
+    const row = latest.find((r) => r.iteration_id === iterationId && r.kind === kind);
+    if (!row) return null;
+    const { iteration_id: _i, kind: _k, ...entry } = row;
+    return entry;
+  };
+
+  return {
+    entry_count: total,
+    entry_counts: entryCounts,
+    latest_decision: newest("decision"),
+    latest_blocker: newest("blocker"),
+  };
+}
+
 // The work item record (U18–U22).
 export async function getRecord(db: Database, workspace: Membership, number: number) {
   // Repeatable read: all five queries see the same moment, even while someone else writes.
@@ -30,13 +62,13 @@ export async function getRecord(db: Database, workspace: Membership, number: num
       const stages = await recordRepo.listStages(trx, item.id);
       const gitRefs = await recordRepo.listGitRefs(trx, item.id);
       const counts = await recordRepo.countEntries(trx, item.id);
-      const entryCounts = new Map(counts.map((row) => [row.iteration_id, row.count]));
+      const latest = await recordRepo.latestKeyEntries(trx, item.id);
 
       return {
         item: { ...item, key: toKey(workspace.key_prefix, item.number) },
         iterations: iterations.map((iteration) => ({
           ...iteration,
-          entry_count: entryCounts.get(iteration.id) ?? 0,
+          ...entryFacts(iteration.id, counts, latest),
           stages: inIteration(stages, iteration.id),
           git_refs: inIteration(gitRefs, iteration.id),
         })),

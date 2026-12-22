@@ -1,5 +1,5 @@
 import type { Database } from "@tracklane/db";
-import type { LoginBody, SignupBody } from "./auth.schemas";
+import type { ChangePasswordBody, LoginBody, SignupBody, UpdateMeBody } from "./auth.schemas";
 import {
   generateSessionToken,
   hashSessionToken,
@@ -10,7 +10,7 @@ import {
 import * as authRepo from "./auth.repository";
 import * as workspaceRepo from "../workspaces/workspaces.repository";
 import { hashPassword, verifyPassword } from "./password";
-import { conflict, unauthorized } from "../../lib/errors";
+import { badRequest, conflict, forbidden, unauthorized } from "../../lib/errors";
 import { isUniqueViolation } from "../../lib/db-errors";
 
 const dummyHash = hashPassword("dummy-password-for-timing-only");
@@ -108,4 +108,83 @@ export async function getUserBySessionToken(db: Database, token: string) {
   // The DB call is the async part: without await, `user` is a Promise, and `?? null` never runs.
   const user = await authRepo.findSessionUser(db, hashedToken);
   return user ?? null;
+}
+
+const wrongPassword = () => forbidden("The current password is not right", "WRONG_PASSWORD");
+
+// Name and email (U3). A new email needs the current password: a stolen session alone must not
+// be enough to take the account over.
+export async function updateMe(db: Database, userId: string, patch: UpdateMeBody) {
+  const current = await authRepo.findUserWithPasswordById(db, userId);
+
+  const emailChanges = patch.email !== undefined && patch.email !== current.email;
+  if (emailChanges) {
+    if (patch.current_password === undefined) {
+      throw badRequest("Enter your current password to change your email", "PASSWORD_REQUIRED");
+    }
+    if (!(await verifyPassword(current.password_hash, patch.current_password))) {
+      throw wrongPassword();
+    }
+  }
+
+  const changes = {
+    ...(patch.first_name !== undefined ? { first_name: patch.first_name } : {}),
+    ...(patch.last_name !== undefined ? { last_name: patch.last_name } : {}),
+    ...(emailChanges ? { email: patch.email } : {}),
+  };
+  if (Object.keys(changes).length === 0) {
+    const { password_hash: _, ...publicUser } = current;
+    return publicUser;
+  }
+
+  try {
+    return await authRepo.updateUser(db, userId, changes);
+  } catch (err) {
+    if (isUniqueViolation(err, "users_email_key")) {
+      throw conflict("An account with this email already exists", "EMAIL_TAKEN");
+    }
+    throw err;
+  }
+}
+
+// A new password signs out every other device. This device keeps its session.
+export async function changePassword(
+  db: Database,
+  userId: string,
+  currentToken: string,
+  input: ChangePasswordBody,
+) {
+  const current = await authRepo.findUserWithPasswordById(db, userId);
+  if (!(await verifyPassword(current.password_hash, input.current_password))) {
+    throw wrongPassword();
+  }
+  if (input.new_password === input.current_password) {
+    throw badRequest("Choose a password you have not used here", "PASSWORD_UNCHANGED");
+  }
+
+  const hashed = await hashPassword(input.new_password);
+  return db.transaction().execute(async (trx) => {
+    await authRepo.updateUser(trx, userId, { password_hash: hashed });
+    const signedOut = await authRepo.deleteOtherSessions(
+      trx,
+      userId,
+      hashSessionToken(currentToken),
+    );
+    return { signed_out: signedOut };
+  });
+}
+
+export async function listSessions(db: Database, userId: string, currentToken: string) {
+  const currentHash = hashSessionToken(currentToken);
+  const rows = await authRepo.listLiveSessions(db, userId);
+
+  return rows.map(({ token_hash, ...session }) => ({
+    ...session,
+    current: token_hash === currentHash,
+  }));
+}
+
+export async function signOutOtherDevices(db: Database, userId: string, currentToken: string) {
+  const signedOut = await authRepo.deleteOtherSessions(db, userId, hashSessionToken(currentToken));
+  return { signed_out: signedOut };
 }

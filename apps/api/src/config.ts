@@ -10,6 +10,8 @@ const envSchema = z.object({
   // Addresses of the reverse proxies in front of the API, for example "loopback" or
   // "10.0.0.0/8". Without it, every request seems to come from the proxy, so all users would
   // share one rate limit. Fastify doesn't accept a hop count: a client could fake it.
+  // "true" turns on POST /demo/sandbox: a private copy of the demo data for each visitor.
+  DEMO_SANDBOX: z.stringbool().optional(),
   TRUSTED_PROXIES: z.string().trim().min(1).optional(),
 });
 

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { workItemParamsSchema } from "../work-items/work-items.schemas";
 
-export const STREAM_FILTERS = ["all", "log", "git", "events"] as const;
+// log: every entry. key: decisions and blockers. notes: progress and context. agent: entries
+// written by a coding agent. git: commits, branches and merge requests. events: the rest.
+export const STREAM_FILTERS = ["all", "log", "key", "notes", "agent", "git", "events"] as const;
 
 export const streamParamsSchema = workItemParamsSchema.extend({
   position: z.coerce.number().int().positive().max(2_147_483_647),

@@ -11,6 +11,8 @@ import type { Redis } from "ioredis";
 import { z } from "zod";
 import { authContextPlugin } from "./modules/auth/auth.plugin";
 import { csrfPlugin } from "./lib/csrf";
+import { demoRoutes } from "./modules/demo/demo.routes";
+import { meRoutes } from "./modules/me/me.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
 declare module "fastify" {
@@ -122,6 +124,8 @@ export function buildApp(config: Config, { db, rateLimit: limits }: AppDependenc
   app.register(authContextPlugin);
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/auth" });
+  if (config.DEMO_SANDBOX) app.register(demoRoutes, { prefix: "/demo" });
+  app.register(meRoutes, { prefix: "/me" });
   app.register(workspacesRoutes, { prefix: "/workspaces" });
 
   return app;
