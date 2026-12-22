@@ -12,6 +12,7 @@ import {
   streamPath,
 } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
+import { signOutFromMenu } from "../../test/shell";
 
 const USER = { id: "u1", email: "ana@example.com", first_name: "Ana", last_name: null };
 const WORKSPACES = {
@@ -224,7 +225,7 @@ describe("sidebar", () => {
     expect(sidebar.getByText("DEMO")).toBeTruthy();
     expect(sidebar.getByText("Ana")).toBeTruthy();
 
-    await user.click(sidebar.getByRole("button", { name: "Sign out" }));
+    await signOutFromMenu(user);
     await screen.findByRole("heading", { name: "Sign in" });
     expect(router.state.location.pathname).toBe("/signin");
   });

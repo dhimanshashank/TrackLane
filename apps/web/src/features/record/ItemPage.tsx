@@ -1,27 +1,24 @@
-import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { ConnectionLost } from "../../components/ConnectionLost";
-import { Message } from "../../components/Message";
+import { useDocumentTitle } from "../../lib/document-title";
 import { NotFound } from "../../pages/NotFound";
 import { useWorkspace } from "../shell/workspace-context";
+import { fetchStream } from "../../api/record";
 import { Composer } from "./Composer";
 import { Feed } from "./Feed";
 import { GitPanel } from "./GitPanel";
 import { writeErrorText } from "./errors";
-import {
-  isOpen,
-  latestRound,
-  openRound,
-  parseItemNumber,
-  selectRound,
-  STATUS_LABEL,
-} from "./helpers";
+import { isOpen, latestRound, openRound, parseItemNumber, selectRound } from "./helpers";
 import { ItemHeader } from "./ItemHeader";
 import { useRecord, useUpdateItem } from "./queries";
+import { buildPacket } from "./packet";
 import { RoundsPipe } from "./RoundsPipe";
 import { StagesPanel } from "./StagesPanel";
 import { StartRoundPanel } from "./StartRoundPanel";
+import { usePins } from "../../lib/pins";
+import { StatusMenu } from "./StatusMenu";
 
 export function ItemPage() {
   const number = parseItemNumber(useParams().number);
@@ -35,8 +32,32 @@ function ItemScreen({ number }: { number: number }) {
   const update = useUpdateItem(workspace.id, number);
   const [params, setParams] = useSearchParams();
   const [starting, setStarting] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimer = useRef<number | undefined>(undefined);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
-  if (record.isPending) return <Message>Loading</Message>;
+  const pins = usePins(workspace.id);
+  const { refresh } = pins;
+
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  // A pin keeps the title and the round type of the day it was made. A visit renews them.
+  const recordData = record.data;
+  useEffect(() => {
+    if (!recordData) return;
+    const newest = latestRound(recordData.iterations);
+    refresh({
+      number: recordData.item.number,
+      key: `${workspace.key_prefix}-${recordData.item.number}`,
+      title: recordData.item.title,
+      type: newest?.type ?? null,
+    });
+  }, [recordData, refresh, workspace.key_prefix]);
+  useDocumentTitle(
+    record.data ? `${workspace.key_prefix}-${number} ${record.data.item.title}` : undefined,
+  );
+
+  if (record.isPending) return <ItemSkeleton />;
   if (record.isError) {
     // The API answers 404 for an item that does not exist and for a workspace of someone else.
     if (record.error instanceof ApiError && record.error.status === 404) return <NotFound />;
@@ -56,6 +77,19 @@ function ItemScreen({ number }: { number: number }) {
 
   const stageNames = new Map(rounds.flatMap((round) => round.stages.map((s) => [s.id, s.name])));
 
+  // The log comes from the server at the moment of the click, so the text is never old.
+  const copyPacket = async () => {
+    window.clearTimeout(copyTimer.current);
+    try {
+      const page = await fetchStream(workspace.id, number, selected.position, "log", undefined);
+      await navigator.clipboard.writeText(buildPacket(key, item, selected, page.items));
+      setCopy("copied");
+    } catch {
+      setCopy("failed");
+    }
+    copyTimer.current = window.setTimeout(() => setCopy("idle"), 2000);
+  };
+
   const selectRoundAt = (position: number) => {
     // The newest round is the default, so it needs no ?round= in the address.
     setParams(position === last.position ? {} : { round: String(position) }, { replace: true });
@@ -63,37 +97,50 @@ function ItemScreen({ number }: { number: number }) {
 
   return (
     <div className="item-page">
-      <nav aria-label="Breadcrumb" className="item-crumbs k3">
-        <Link to={`/w/${workspace.id}`}>Active work</Link>
-        <span aria-hidden="true">/</span>
-        <span className="tl-mono">{key}</span>
-      </nav>
-
       <div className="item-bar">
         <span className="tl-mono item-key">{key}</span>
-        <span className="item-status" data-status={item.status}>
-          {STATUS_LABEL[item.status]}
-        </span>
+        <StatusMenu
+          status={item.status}
+          openRound={open?.position}
+          pending={update.isPending}
+          onChange={(status) => update.mutate({ status })}
+        />
         <span className="item-actions">
-          {item.status !== "done" ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={update.isPending}
-              onClick={() => update.mutate({ status: "done" })}
-            >
-              Mark done
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={update.isPending}
-              onClick={() => update.mutate({ status: "in_progress" })}
-            >
-              Reopen
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-live="polite"
+            onClick={copyPacket}
+          >
+            {copy === "copied"
+              ? "Copied"
+              : copy === "failed"
+                ? "Could not copy"
+                : "Copy for Claude Code"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-pressed={pins.isPinned(item.number)}
+            aria-disabled={(pins.full && !pins.isPinned(item.number)) || undefined}
+            title={
+              pins.full && !pins.isPinned(item.number)
+                ? "Unpin an item first. The sidebar keeps five."
+                : "Keep this item in the sidebar"
+            }
+            onClick={() => {
+              if (pins.isPinned(item.number)) pins.unpin(item.number);
+              else
+                pins.pin({
+                  number: item.number,
+                  key,
+                  title: item.title,
+                  type: last.type,
+                });
+            }}
+          >
+            {pins.isPinned(item.number) ? "Pinned" : "Pin"}
+          </button>
           <button
             type="button"
             className="btn btn-primary"
@@ -113,6 +160,7 @@ function ItemScreen({ number }: { number: number }) {
             workspaceId={workspace.id}
             item={item}
             roundCount={rounds.length}
+            titleRef={titleRef}
           />
 
           {starting && (
@@ -123,6 +171,8 @@ function ItemScreen({ number }: { number: number }) {
               onCancel={() => setStarting(false)}
               onStarted={() => {
                 setStarting(false);
+                // The button that was pressed is gone, so the focus goes to the title.
+                titleRef.current?.focus();
                 // The new round is the newest, so drop ?round= to show it.
                 setParams({}, { replace: true });
               }}
@@ -165,6 +215,18 @@ function ItemScreen({ number }: { number: number }) {
           <GitPanel item={item} round={selected} />
         </aside>
       </div>
+    </div>
+  );
+}
+
+function ItemSkeleton() {
+  return (
+    <div className="item-page" role="status" aria-label="Loading the item">
+      <div className="feed-skeleton" style={{ height: 32, width: "40%" }} />
+      <div className="feed-skeleton" style={{ height: 96 }} />
+      <div className="feed-skeleton" style={{ height: 64 }} />
+      <div className="feed-skeleton" />
+      <div className="feed-skeleton" />
     </div>
   );
 }

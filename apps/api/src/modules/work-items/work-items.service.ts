@@ -149,6 +149,7 @@ export async function listWorkItems(
 ) {
   const rows = await itemRepo.listWorkItems(db, workspace.id, {
     status: query.status,
+    type: query.type,
     cursor: query.cursor === undefined ? undefined : decodeCursor(query.cursor),
     limit: query.limit + 1, // one extra row tells us whether there is a next page
   });

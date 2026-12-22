@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { loginSchema, signupSchema } from "./auth.schemas";
+import { changePasswordSchema, loginSchema, signupSchema, updateMeSchema } from "./auth.schemas";
 import * as authService from "./auth.service";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./session-token";
 import { requireUser } from "./auth.plugin";
@@ -9,7 +9,7 @@ const LOGIN_LIMIT = { max: 10, timeWindow: "1 minute" };
 const SIGNUP_LIMIT = { max: 10, timeWindow: "1 hour" };
 
 // Without maxAge the browser forgets the cookie when it closes.
-function setSessionCookie(reply: FastifyReply, token: string, persistent: boolean) {
+export function setSessionCookie(reply: FastifyReply, token: string, persistent: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: true,
@@ -54,5 +54,44 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.get("/me", { preHandler: requireUser }, async (request) => {
     return { user: request.user };
+  });
+
+  app.patch("/me", { preHandler: requireUser }, async (request) => {
+    const patch = updateMeSchema.parse(request.body);
+
+    return { user: await authService.updateMe(app.db, request.user!.id, patch) };
+  });
+
+  app.post(
+    "/password",
+    { preHandler: requireUser, config: { rateLimit: LOGIN_LIMIT } },
+    async (request) => {
+      const body = changePasswordSchema.parse(request.body);
+
+      return authService.changePassword(
+        app.db,
+        request.user!.id,
+        request.cookies[SESSION_COOKIE]!,
+        body,
+      );
+    },
+  );
+
+  app.get("/sessions", { preHandler: requireUser }, async (request) => {
+    return {
+      sessions: await authService.listSessions(
+        app.db,
+        request.user!.id,
+        request.cookies[SESSION_COOKIE]!,
+      ),
+    };
+  });
+
+  app.delete("/sessions/others", { preHandler: requireUser }, async (request) => {
+    return authService.signOutOtherDevices(
+      app.db,
+      request.user!.id,
+      request.cookies[SESSION_COOKIE]!,
+    );
   });
 }

@@ -5,7 +5,7 @@ import type { Config } from "../src/config";
 import { buildApp } from "../src/app";
 import { SESSION_COOKIE } from "../src/modules/auth/session-token";
 
-export function testConfig(): Config {
+export function testConfig(overrides: Partial<Config> = {}): Config {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is not set; tests load it from the root .env");
@@ -18,13 +18,14 @@ export function testConfig(): Config {
     DATABASE_URL: databaseUrl,
     REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6380",
     WEB_ORIGIN: "http://localhost:5173",
+    ...overrides,
   };
 }
 
 // Shared setup for test files. Each file passes its own email domain, so files that run in
 // parallel never delete each other's data.
-export function useTestApp(emailDomain: string) {
-  const config = testConfig();
+export function useTestApp(emailDomain: string, configOverrides: Partial<Config> = {}) {
+  const config = testConfig(configOverrides);
 
   const db = createDb(config.DATABASE_URL);
   const app = buildApp(config, { db });
@@ -45,7 +46,7 @@ export function useTestApp(emailDomain: string) {
   });
 
   function send(
-    method: "GET" | "POST" | "PATCH",
+    method: "GET" | "POST" | "PATCH" | "DELETE",
     url: string,
     token: string,
     payload?: Record<string, unknown>,

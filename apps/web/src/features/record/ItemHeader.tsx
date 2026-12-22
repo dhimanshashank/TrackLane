@@ -4,9 +4,14 @@ import { writeErrorText } from "./errors";
 import { formatOpened } from "./helpers";
 import { useUpdateItem } from "./queries";
 
-type Props = { workspaceId: string; item: RecordItem; roundCount: number };
+type Props = {
+  workspaceId: string;
+  item: RecordItem;
+  roundCount: number;
+  titleRef?: React.Ref<HTMLHeadingElement>;
+};
 
-export function ItemHeader({ workspaceId, item, roundCount }: Props) {
+export function ItemHeader({ workspaceId, item, roundCount, titleRef }: Props) {
   const update = useUpdateItem(workspaceId, item.number);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
@@ -79,7 +84,9 @@ export function ItemHeader({ workspaceId, item, roundCount }: Props) {
   return (
     <div className="item-head">
       <div className="item-title-row">
-        <h1>{item.title}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {item.title}
+        </h1>
         <button
           type="button"
           className="btn btn-secondary"

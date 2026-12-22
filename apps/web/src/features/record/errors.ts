@@ -9,6 +9,10 @@ export function writeErrorText(error: unknown) {
         return "This item has no open round. Start a new round first.";
       case "ITERATION_CLOSED":
         return "This round is closed, so it cannot change.";
+      case "NOT_ENTRY_AUTHOR":
+        return "Only the author can edit this entry.";
+      case "ENTRY_NOT_FOUND":
+        return "This entry does not exist any more.";
       case "WORK_ITEM_NOT_FOUND":
         return "This item does not exist any more.";
       case "NETWORK":

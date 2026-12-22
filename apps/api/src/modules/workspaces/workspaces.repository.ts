@@ -32,11 +32,19 @@ export async function findMembership(db: Database, workspaceId: string, userId: 
 
 export type Membership = NonNullable<Awaited<ReturnType<typeof findMembership>>>;
 
+// item_count is for the profile page: how much each workspace holds.
 export async function listWorkspacesForUser(db: Database, userId: string) {
   return db
     .selectFrom("workspace_members")
     .innerJoin("workspaces", "workspaces.id", "workspace_members.workspace_id")
     .select(MEMBERSHIP_COLUMNS)
+    .select((eb) =>
+      eb
+        .selectFrom("work_items")
+        .select((c) => c.cast<number>(c.fn.countAll(), "integer").as("n"))
+        .whereRef("work_items.workspace_id", "=", "workspaces.id")
+        .as("item_count"),
+    )
     .where("workspace_members.user_id", "=", userId)
     .orderBy("workspaces.created_at")
     .execute();
@@ -63,4 +71,31 @@ export async function updateWorkspace(
     .where("id", "=", workspaceId)
     .returning(["name", "key_prefix"])
     .executeTakeFirstOrThrow();
+}
+
+export async function countOwnedWorkspaces(db: Database, userId: string) {
+  const row = await db
+    .selectFrom("workspace_members")
+    .select((eb) => eb.cast<number>(eb.fn.countAll(), "integer").as("n"))
+    .where("user_id", "=", userId)
+    .where("role", "=", "owner")
+    .executeTakeFirstOrThrow();
+  return row.n;
+}
+
+// No email: until teams arrive, nobody else may see it.
+export async function listMembers(db: Database, workspaceId: string) {
+  return db
+    .selectFrom("workspace_members")
+    .innerJoin("users", "users.id", "workspace_members.user_id")
+    .select([
+      "users.id as user_id",
+      "users.first_name",
+      "users.last_name",
+      "workspace_members.role",
+      "workspace_members.created_at as joined_at",
+    ])
+    .where("workspace_members.workspace_id", "=", workspaceId)
+    .orderBy("workspace_members.created_at")
+    .execute();
 }

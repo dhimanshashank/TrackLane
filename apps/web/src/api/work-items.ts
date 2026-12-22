@@ -39,8 +39,9 @@ export function fetchItems(
   filter: ListFilter,
   cursor: string | undefined,
   signal?: AbortSignal,
+  limit = 20,
 ) {
-  const params = new URLSearchParams({ status: filter, limit: "20" });
+  const params = new URLSearchParams({ status: filter, limit: String(limit) });
   if (cursor) params.set("cursor", cursor);
   return api<ItemsPage>(`/workspaces/${workspaceId}/items?${params}`, { signal });
 }

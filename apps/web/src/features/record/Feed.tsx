@@ -1,9 +1,12 @@
 import { useState } from "react";
 import type { StreamEvent, StreamFilter } from "../../api/record";
 import { Banner } from "../auth/Banner";
+import { useSession } from "../auth/session";
 import { formatWhen } from "../items/helpers";
+import { EntryEditor } from "./EntryEditor";
+import { writeErrorText } from "./errors";
 import { describeEvent, ENTRY_KIND } from "./helpers";
-import { useStream } from "./queries";
+import { useEditEntry, useStream } from "./queries";
 
 const FILTERS: { id: StreamFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -26,14 +29,27 @@ type Props = {
   stageNames: ReadonlyMap<string, string>;
 };
 
+type EditProps = {
+  canEdit: boolean;
+  editing: boolean;
+  pending: boolean;
+  error: string | undefined;
+  onStart: () => void;
+  onCancel: () => void;
+  onSave: (body: string) => void;
+  onChange: () => void;
+};
+
 function FeedItem({
   event,
   stageNames,
   now,
+  edit,
 }: {
   event: StreamEvent;
   stageNames: ReadonlyMap<string, string>;
   now: Date;
+  edit: EditProps;
 }) {
   const when = (
     <time className="tl-mono k3" dateTime={event.created_at}>
@@ -47,12 +63,35 @@ function FeedItem({
       <li className="feed-entry">
         <span className={`feed-kind tone-${kind.tone}`}>{kind.label}</span>
         <div className="feed-body">
-          <p>{event.entry.body}</p>
-          <p className="feed-meta k3">
-            {event.entry.author_type !== "user" && <span>{event.entry.author_type}</span>}
-            {event.entry.edited_at && <span>edited</span>}
-            {when}
-          </p>
+          {edit.editing ? (
+            <EntryEditor
+              initial={event.entry.body}
+              pending={edit.pending}
+              error={edit.error}
+              onSave={edit.onSave}
+              onCancel={edit.onCancel}
+              onChange={edit.onChange}
+            />
+          ) : (
+            <>
+              <p>{event.entry.body}</p>
+              <p className="feed-meta k3">
+                {event.entry.author_type !== "user" && <span>{event.entry.author_type}</span>}
+                {event.entry.edited_at && <span>edited</span>}
+                {when}
+                {edit.canEdit && (
+                  <button
+                    type="button"
+                    className="link-button"
+                    aria-label={`Edit this ${ENTRY_KIND[event.entry.kind].label.toLowerCase()} entry`}
+                    onClick={edit.onStart}
+                  >
+                    Edit
+                  </button>
+                )}
+              </p>
+            </>
+          )}
         </div>
       </li>
     );
@@ -71,6 +110,9 @@ function FeedItem({
 export function Feed({ workspaceId, number, position, stageNames }: Props) {
   const [filter, setFilter] = useState<StreamFilter>("all");
   const stream = useStream(workspaceId, number, position, filter);
+  const session = useSession();
+  const editEntry = useEditEntry(workspaceId, number);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const now = new Date();
 
   const events = (stream.data?.pages.flatMap((page) => page.items) ?? []).reverse();
@@ -129,9 +171,42 @@ export function Feed({ workspaceId, number, position, stageNames }: Props) {
             <p className="k2">{EMPTY_TEXT[filter]}</p>
           ) : (
             <ol className="feed" aria-label="Round record">
-              {events.map((event) => (
-                <FeedItem key={event.id} event={event} stageNames={stageNames} now={now} />
-              ))}
+              {events.map((event) => {
+                const entryId = event.entry?.id;
+                const editing = entryId !== undefined && entryId === editingId;
+                return (
+                  <FeedItem
+                    key={event.id}
+                    event={event}
+                    stageNames={stageNames}
+                    now={now}
+                    edit={{
+                      // The author of an entry is the actor of its entry.added event. The API
+                      // checks this too (403 NOT_ENTRY_AUTHOR); the button only hides what fails.
+                      canEdit:
+                        event.actor_type === "user" &&
+                        event.actor_user_id !== null &&
+                        event.actor_user_id === session.data?.id,
+                      editing,
+                      pending: editEntry.isPending,
+                      error:
+                        editing && editEntry.isError ? writeErrorText(editEntry.error) : undefined,
+                      onStart: () => {
+                        editEntry.reset();
+                        setEditingId(entryId ?? null);
+                      },
+                      onCancel: () => setEditingId(null),
+                      onChange: () => editEntry.isError && editEntry.reset(),
+                      onSave: (body) =>
+                        entryId &&
+                        editEntry.mutate(
+                          { entryId, body },
+                          { onSuccess: () => setEditingId(null) },
+                        ),
+                    }}
+                  />
+                );
+              })}
             </ol>
           )}
         </>

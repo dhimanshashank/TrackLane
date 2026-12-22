@@ -9,6 +9,7 @@ import { useRef } from "react";
 import {
   fetchRecord,
   fetchStream,
+  patchEntry,
   patchItem,
   patchStage,
   postEntry,
@@ -104,4 +105,13 @@ export function useAddEntry(workspaceId: string, number: number) {
 
 export function useStartRound(workspaceId: string, number: number) {
   return useWrite(workspaceId, (round: NewRound) => postRound(workspaceId, number, round), true);
+}
+
+export function useEditEntry(workspaceId: string, number: number) {
+  return useWrite(
+    workspaceId,
+    (vars: { entryId: string; body: string }) =>
+      patchEntry(workspaceId, number, vars.entryId, { body: vars.body }),
+    true,
+  );
 }

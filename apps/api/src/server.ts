@@ -3,6 +3,7 @@ import { buildApp } from "./app";
 import { createDb } from "@tracklane/db";
 import { createRedis } from "./lib/redis";
 import { scheduleSessionCleanup } from "./modules/auth/session-cleanup";
+import { scheduleSandboxCleanup } from "./modules/demo/sandbox-cleanup";
 
 // Wait for In-flight requests
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -13,6 +14,7 @@ const redis = createRedis(config.REDIS_URL, (error) =>
 );
 const app = buildApp(config, { db, rateLimit: { redis } });
 scheduleSessionCleanup(app);
+if (config.DEMO_SANDBOX) scheduleSandboxCleanup(app);
 
 try {
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
