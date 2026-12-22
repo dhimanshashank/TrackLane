@@ -8,10 +8,12 @@ export function ItemRow({
   row,
   workspaceId,
   now,
+  fresh = false,
 }: {
   row: WorkItemRow;
   workspaceId: string;
   now: Date;
+  fresh?: boolean;
 }) {
   const current = row.current_iteration;
   const round = current ? ITERATION[current.type] : null;
@@ -26,7 +28,12 @@ export function ItemRow({
     .join(", ");
 
   return (
-    <Link to={`/w/${workspaceId}/items/${row.number}`} className="item-row" aria-label={label}>
+    <Link
+      to={`/w/${workspaceId}/items/${row.number}`}
+      className="item-row"
+      data-fresh={fresh}
+      aria-label={label}
+    >
       <span className="tl-mono k2">{row.key}</span>
       <RoundMark row={row} />
       <span className="item-main">

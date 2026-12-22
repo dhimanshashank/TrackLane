@@ -4,11 +4,13 @@ import type { Workspace } from "../../api/auth";
 import { PassRelayMark } from "../../components/PassRelayMark";
 import { useLogout, useSession } from "../auth/session";
 import { parseFilter, TABS, tabCount, tabPath } from "../items/helpers";
+import { NewItemDrawer } from "../items/NewItemDrawer";
 import { useCounts } from "../items/queries";
 import { useTheme } from "../../lib/theme";
 
 export function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const session = useSession();
   const logout = useLogout();
   const counts = useCounts(workspace.id);
@@ -28,6 +30,24 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [navOpen]);
+
+  // "n" opens the new item drawer, unless the person is typing or a drawer is already open.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setNewOpen(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="shell">
@@ -97,9 +117,19 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
             Menu
           </button>
           <span className="tl-mono k3">{workspace.key_prefix}</span>
+          <button
+            type="button"
+            className="btn btn-primary new-button"
+            aria-keyshortcuts="n"
+            onClick={() => setNewOpen(true)}
+          >
+            New work item
+          </button>
         </header>
         <main className="content">{children}</main>
       </div>
+
+      <NewItemDrawer workspace={workspace} open={newOpen} onClose={() => setNewOpen(false)} />
     </div>
   );
 }

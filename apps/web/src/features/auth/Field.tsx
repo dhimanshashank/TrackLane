@@ -10,10 +10,11 @@ type FieldProps = InputProps & {
   error?: string;
   hint?: string;
   type?: "text" | "email";
+  mono?: boolean;
 };
 
 // Every field has a visible label, and its note (hint or error) is linked with aria-describedby.
-export function Field({ label, optional, error, hint, type = "text", ...input }: FieldProps) {
+export function Field({ label, optional, error, hint, type = "text", mono, ...input }: FieldProps) {
   const id = useId();
   const noteId = `${id}-note`;
 
@@ -25,7 +26,7 @@ export function Field({ label, optional, error, hint, type = "text", ...input }:
       </label>
       <input
         id={id}
-        className="input"
+        className={mono ? "input tl-mono" : "input"}
         type={type}
         aria-invalid={error ? true : undefined}
         aria-describedby={noteId}

@@ -1,0 +1,179 @@
+/* The new item drawer: a native <dialog> that slides in from the right. */
+
+.new-button {
+  margin-left: auto;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(420px, 100vw);
+  max-width: 100vw;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--tl-border);
+  background: var(--tl-surface);
+  color: var(--tl-ink);
+  box-shadow: var(--tl-shadow-overlay);
+}
+
+.drawer[open] {
+  animation: drawer-in var(--tl-dur-drawer) var(--tl-ease-out);
+}
+
+.drawer::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: var(--tl-topbar-height);
+  padding: 0 10px 0 20px;
+  border-bottom: 1px solid var(--tl-border);
+}
+
+.drawer-head h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.drawer-head .icon-btn {
+  margin-left: auto;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 0;
+}
+
+.drawer-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--tl-border);
+}
+
+.drawer-summary {
+  margin-right: auto;
+  font-size: 12px;
+}
+
+.textarea {
+  display: block;
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
+}
+
+.type-group {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.type-group legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--tl-ink-2);
+}
+
+.type-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--tl-radius-control);
+  color: var(--tl-ink-2);
+  cursor: pointer;
+}
+
+.type-option:hover {
+  background: var(--tl-hover);
+}
+
+.type-option:has(input:checked) {
+  background: var(--tl-highlight);
+  color: var(--tl-ink);
+}
+
+.type-option:has(input:focus-visible) {
+  outline: 2px solid var(--tl-ink-2);
+  outline-offset: 1px;
+}
+
+/* The radio is hidden, but it stays in the tab order and in the accessibility tree. */
+.type-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.type-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.type-swatch.tone-init {
+  background: var(--tl-init);
+}
+
+.type-swatch.tone-ui {
+  background: var(--tl-ui);
+}
+
+.type-swatch.tone-imp {
+  background: var(--tl-imp);
+}
+
+.type-swatch.tone-bug {
+  background: var(--tl-bug);
+}
+
+.type-swatch.tone-req {
+  background: var(--tl-req);
+}
+
+/* The row of an item that was just made. */
+.item-row[data-fresh="true"] {
+  animation: row-fresh 2s var(--tl-ease-out);
+}
+
+@keyframes row-fresh {
+  from {
+    background: var(--tl-highlight);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer[open],
+  .item-row[data-fresh="true"] {
+    animation: none;
+  }
+}
