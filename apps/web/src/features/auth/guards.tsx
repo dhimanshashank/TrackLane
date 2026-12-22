@@ -1,20 +1,15 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
+import { ConnectionLost } from "../../components/ConnectionLost";
+import { Message } from "../../components/Message";
 import { safeNext } from "./safe-next";
-import { SESSION_KEY, useSession } from "./session";
-
-function Message({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="boot">
-      <p role="status">{children}</p>
-    </main>
-  );
-}
+import { SESSION_ENDED_KEY, SESSION_KEY, useSession } from "./session";
 
 // Layout route: everything inside needs a signed-in person.
 export function RequireAuth() {
   const session = useSession();
+  const client = useQueryClient();
   const location = useLocation();
 
   if (session.isPending) return <Message>Loading</Message>;
@@ -23,21 +18,16 @@ export function RequireAuth() {
   // Sending the person to the sign-in page would be wrong and confusing.
   if (session.isError) {
     return (
-      <main className="boot">
-        <h1>Connection lost</h1>
-        <p>We could not check your session.</p>
-        <p>
-          <button type="button" className="btn btn-secondary" onClick={() => session.refetch()}>
-            Retry
-          </button>
-        </p>
-      </main>
+      <ConnectionLost text="We could not check your session." onRetry={() => session.refetch()} />
     );
   }
 
   if (!session.data) {
+    // After an expired session the person comes back to the same page. After a sign-out they
+    // do not: the next person who signs in may not own this page.
+    const endedByUser = client.getQueryData(SESSION_ENDED_KEY) === true;
     const here = location.pathname + location.search;
-    const search = here === "/" ? "" : `?next=${encodeURIComponent(here)}`;
+    const search = here === "/" || endedByUser ? "" : `?next=${encodeURIComponent(here)}`;
     return <Navigate to={{ pathname: "/signin", search }} replace />;
   }
 

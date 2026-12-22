@@ -1,8 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { apiError, json, mockFetch } from "../../test/mock-fetch";
+import { shellMocks } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
+import { SESSION_ENDED_KEY } from "./session";
 
 const USER = { id: "u1", email: "ana@example.com", first_name: "Ana", last_name: null };
 const WORKSPACES = {
@@ -27,9 +29,10 @@ describe("route guard", () => {
     mockFetch({
       "GET /auth/me": () => json(200, { user: USER }),
       "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
     });
     renderApp("/");
-    await screen.findByText(/Signed in as Ana/);
+    await screen.findByRole("navigation", { name: "Main" });
     expect(await screen.findByText("Demo Studio")).toBeTruthy();
   });
 
@@ -44,10 +47,12 @@ describe("route guard", () => {
     mockFetch({
       "GET /auth/me": () => json(200, { user: USER }),
       "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
     });
     const { router } = renderApp("/signin?next=//evil.example");
-    await screen.findByText(/Signed in as Ana/);
-    expect(router.state.location.pathname).toBe("/");
+    await screen.findByRole("navigation", { name: "Main" });
+    // The safe fallback is "/", and "/" goes on to the first workspace.
+    expect(router.state.location.pathname).toBe("/w/w1");
   });
 });
 
@@ -73,6 +78,7 @@ describe("sign in", () => {
         return json(200, { user: USER });
       },
       "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
     });
     renderApp("/signin");
     const user = userEvent.setup();
@@ -82,7 +88,7 @@ describe("sign in", () => {
     await user.click(screen.getByLabelText(/Stay signed in/));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await screen.findByText(/Signed in as Ana/);
+    await screen.findByRole("navigation", { name: "Main" });
     const login = calls.find((call) => call.path === "/auth/login");
     expect(login?.body).toEqual({
       email: "ana@example.com",
@@ -137,6 +143,30 @@ describe("sign in", () => {
 });
 
 describe("sign up", () => {
+  it("forgets an earlier sign-out when the new account is created", async () => {
+    let signedIn = false;
+    mockFetch({
+      "GET /auth/me": () => (signedIn ? json(200, { user: USER }) : signedOut()),
+      "POST /auth/signup": () => {
+        signedIn = true;
+        return json(201, { user: USER });
+      },
+      "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
+    });
+    const { queryClient } = renderApp("/signup");
+    queryClient.setQueryData(SESSION_ENDED_KEY, true);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("First name"), "Ana");
+    await user.type(screen.getByLabelText("Email"), "ana@example.com");
+    await user.type(screen.getByLabelText("Password"), "12345678");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await screen.findByRole("navigation", { name: "Main" });
+    expect(queryClient.getQueryData(SESSION_ENDED_KEY)).toBeUndefined();
+  });
+
   it("refuses a short password before any request", async () => {
     const { calls } = mockFetch({ "GET /auth/me": signedOut });
     renderApp("/signup");
@@ -160,6 +190,7 @@ describe("sign up", () => {
         return json(201, { user: USER });
       },
       "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
     });
     renderApp("/signup");
     const user = userEvent.setup();
@@ -169,7 +200,7 @@ describe("sign up", () => {
     await user.type(screen.getByLabelText("Password"), "12345678");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    await screen.findByText(/Signed in as Ana/);
+    await screen.findByRole("navigation", { name: "Main" });
     expect(calls.find((call) => call.path === "/auth/signup")?.body).toEqual({
       email: "ana@example.com",
       password: "12345678",
@@ -204,6 +235,7 @@ describe("sign out and expiry", () => {
     mockFetch({
       "GET /auth/me": () => (signedIn ? json(200, { user: USER }) : signedOut()),
       "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
       "POST /auth/logout": () => {
         signedIn = false;
         return new Response(null, { status: 204 });
@@ -216,8 +248,49 @@ describe("sign out and expiry", () => {
 
     await screen.findByRole("heading", { name: "Sign in" });
     expect(router.state.location.pathname).toBe("/signin");
+    // The person was on /w/w1, but the next person may not own that page.
+    expect(router.state.location.search).toBe("");
     // The last person's data must be gone from the cache.
     expect(queryClient.getQueryData(["workspaces"])).toBeUndefined();
+  });
+
+  it("keeps the page in ?next when the session expires, and forgets a sign-out after a new sign-in", async () => {
+    let signedIn = true;
+    let blockedRejected = false;
+    mockFetch({
+      "GET /auth/me": () => (signedIn ? json(200, { user: USER }) : signedOut()),
+      "GET /workspaces": () => json(200, WORKSPACES),
+      ...shellMocks(),
+      "GET /workspaces/w1/items?status=blocked&limit=20": () => {
+        blockedRejected = true;
+        return apiError(401, "UNAUTHENTICATED", "Login required");
+      },
+      "POST /auth/logout": () => {
+        signedIn = false;
+        return new Response(null, { status: 204 });
+      },
+      "POST /auth/login": () => {
+        signedIn = true;
+        return json(200, { user: USER });
+      },
+    });
+    const { router } = renderApp("/w/w1");
+    const user = userEvent.setup();
+
+    // Sign out, then sign in again.
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await user.type(await screen.findByLabelText("Email"), "ana@example.com");
+    await user.type(screen.getByLabelText("Password"), "correct horse");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("navigation", { name: "Main" });
+
+    // Now a call finds that the session ended. This is not a sign-out by the person.
+    const tabs = within(screen.getByRole("navigation", { name: "Filter" }));
+    await user.click(tabs.getByRole("link", { name: /Blocked/ }));
+
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(blockedRejected).toBe(true);
+    expect(router.state.location.search).toBe("?next=%2Fw%2Fw1%3Fstatus%3Dblocked");
   });
 
   it("goes to /signin when any call finds that the session ended", async () => {
