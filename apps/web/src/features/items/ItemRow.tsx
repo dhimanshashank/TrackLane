@@ -1,0 +1,58 @@
+import { Link } from "react-router";
+import type { WorkItemRow } from "../../api/work-items";
+import { ITERATION } from "./iterations";
+import { RoundMark } from "./RoundMark";
+import { formatWhen } from "./helpers";
+
+export function ItemRow({
+  row,
+  workspaceId,
+  now,
+}: {
+  row: WorkItemRow;
+  workspaceId: string;
+  now: Date;
+}) {
+  const current = row.current_iteration;
+  const round = current ? ITERATION[current.type] : null;
+  const { done, total } = row.stage_progress;
+  const label = [
+    `${row.key} ${row.title}`,
+    current && round ? `round ${current.position} ${round.label}` : null,
+    row.next_stage ? `next ${row.next_stage.name}` : null,
+    `${done} of ${total} stages`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <Link to={`/w/${workspaceId}/items/${row.number}`} className="item-row" aria-label={label}>
+      <span className="tl-mono k2">{row.key}</span>
+      <RoundMark row={row} />
+      <span className="item-main">
+        <span className="item-title">{row.title}</span>
+        <span className="k3 item-note">
+          {current && round && `R${current.position} ${round.label}`}
+          {row.last_entry && ` · ${row.last_entry.excerpt}`}
+        </span>
+      </span>
+      <span className="k2 item-next">{row.next_stage?.name ?? "No stages"}</span>
+      <span className="item-progress">
+        {Array.from({ length: total }, (_, i) => (
+          <i
+            key={i}
+            data-state={
+              i < done ? "done" : row.status === "blocked" && i === done ? "blocked" : "todo"
+            }
+          />
+        ))}
+        <span className="tl-mono k3">
+          {done}/{total}
+        </span>
+      </span>
+      <time className="k3 tl-mono" dateTime={row.last_entry_at}>
+        {formatWhen(row.last_entry_at, now)}
+      </time>
+    </Link>
+  );
+}
