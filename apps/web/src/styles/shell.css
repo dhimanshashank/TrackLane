@@ -589,3 +589,32 @@
     animation: none;
   }
 }
+
+/* Shown while a demo visitor is inside */
+
+.demo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 40px;
+  padding: 4px 16px 4px 24px;
+  border-bottom: 1px solid var(--tl-border);
+  background: var(--tl-surface);
+}
+
+.demo-strip .btn {
+  height: 28px;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .demo-strip {
+    padding: 10px 16px;
+  }
+
+  .demo-strip .btn {
+    height: 36px;
+    margin-left: 0;
+  }
+}

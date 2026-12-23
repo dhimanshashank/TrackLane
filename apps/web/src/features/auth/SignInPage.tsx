@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { AuthLayout } from "./AuthLayout";
 import { Banner } from "./Banner";
+import { DemoEntry } from "./DemoEntry";
 import { Field, PasswordField } from "./Field";
 import { focusField } from "./focus-field";
 import { toFormFeedback } from "./feedback";
@@ -62,56 +63,59 @@ export function SignInPage() {
 
   return (
     <AuthLayout headline="The reason you changed it is still here.">
-      <form className="auth-form" onSubmit={onSubmit} noValidate>
-        <h1>Sign in</h1>
-        <p className="auth-sub k2">Pick up the round you left open.</p>
+      <div className="auth-col">
+        <form className="auth-form" onSubmit={onSubmit} noValidate>
+          <h1>Sign in</h1>
+          <p className="auth-sub k2">Pick up the round you left open.</p>
 
-        {feedback?.banner && (
-          <Banner title={feedback.banner.title}>
-            {retry.remaining > 0
-              ? `Try again in ${retry.remaining} seconds.`
-              : feedback.banner.text}
-          </Banner>
-        )}
+          {feedback?.banner && (
+            <Banner title={feedback.banner.title}>
+              {retry.remaining > 0
+                ? `Try again in ${retry.remaining} seconds.`
+                : feedback.banner.text}
+            </Banner>
+          )}
 
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          value={email}
-          onChange={onChange(setEmail)}
-          error={fieldErrors.email}
-        />
-        <PasswordField
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={onChange(setPassword)}
-          error={fieldErrors.password}
-        />
-
-        <label className="check k2">
-          <input
-            type="checkbox"
-            checked={stay}
-            onChange={(event) => setStay(event.target.checked)}
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            value={email}
+            onChange={onChange(setEmail)}
+            error={fieldErrors.email}
           />
-          Stay signed in for 30 days
-        </label>
+          <PasswordField
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={onChange(setPassword)}
+            error={fieldErrors.password}
+          />
 
-        <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
-          {cta}
-        </button>
+          <label className="check k2">
+            <input
+              type="checkbox"
+              checked={stay}
+              onChange={(event) => setStay(event.target.checked)}
+            />
+            Stay signed in for 30 days
+          </label>
 
-        <p className="auth-swap k2">
-          New to TrackLane?{" "}
-          <Link className="link" to={{ pathname: "/signup", search: location.search }}>
-            Create an account
-          </Link>
-        </p>
-      </form>
+          <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
+            {cta}
+          </button>
+
+          <p className="auth-swap k2">
+            New to TrackLane?{" "}
+            <Link className="link" to={{ pathname: "/signup", search: location.search }}>
+              Create an account
+            </Link>
+          </p>
+        </form>
+        <DemoEntry />
+      </div>
     </AuthLayout>
   );
 }

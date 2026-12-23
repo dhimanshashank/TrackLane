@@ -25,7 +25,10 @@ export function RequireAuth() {
   if (!session.data) {
     // After an expired session the person comes back to the same page. After a sign-out they
     // do not: the next person who signs in may not own this page.
-    const endedByUser = client.getQueryData(SESSION_ENDED_KEY) === true;
+    const ended = client.getQueryData(SESSION_ENDED_KEY);
+    // A demo visitor chose "Create your own account": the sign-out goes straight to sign-up.
+    if (ended === "signup") return <Navigate to="/signup" replace />;
+    const endedByUser = ended === true;
     const here = location.pathname + location.search;
     const search = here === "/" || endedByUser ? "" : `?next=${encodeURIComponent(here)}`;
     return <Navigate to={{ pathname: "/signin", search }} replace />;

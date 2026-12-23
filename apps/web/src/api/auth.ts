@@ -42,6 +42,12 @@ export async function signup(body: {
   return user;
 }
 
+// A private copy of the sample data, with a session for it. Only when the API has DEMO_SANDBOX on.
+export async function startDemo() {
+  const { user } = await api<{ user: User }>("/demo/sandbox", { method: "POST" });
+  return user;
+}
+
 export function logout() {
   return api<void>("/auth/logout", { method: "POST" });
 }

@@ -392,7 +392,7 @@
     min-height: 0;
     padding-bottom: 20px;
   }
-  .auth-form {
+  .auth-col {
     padding: 20px 0;
   }
 }
@@ -432,4 +432,41 @@
 
 .key-preview {
   margin: 0 0 18px;
+}
+
+/* The live demo, under the form */
+
+.auth-col {
+  width: 100%;
+  max-width: 344px;
+  margin: auto;
+  padding: 40px 0;
+}
+
+.auth-col .auth-form {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+
+.demo-entry {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tl-border);
+}
+
+.demo-entry p {
+  margin: 0 0 10px;
+}
+
+.demo-entry .banner {
+  margin-bottom: 10px;
+}
+
+.demo-go {
+  width: 100%;
+}
+
+.demo-entry .btn + p {
+  margin-top: 10px;
 }

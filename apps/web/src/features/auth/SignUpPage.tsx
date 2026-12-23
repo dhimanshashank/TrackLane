@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { AuthLayout } from "./AuthLayout";
 import { Banner } from "./Banner";
+import { DemoEntry } from "./DemoEntry";
 import { Field, PasswordField } from "./Field";
 import { focusField } from "./focus-field";
 import { toFormFeedback } from "./feedback";
@@ -66,75 +67,78 @@ export function SignUpPage() {
 
   return (
     <AuthLayout headline="Work comes back. Each return gets its own round.">
-      <form className="auth-form" onSubmit={onSubmit} noValidate>
-        <h1>Create your account</h1>
-        <p className="auth-sub k2">Your private workspace is made in the same step.</p>
+      <div className="auth-col">
+        <form className="auth-form" onSubmit={onSubmit} noValidate>
+          <h1>Create your account</h1>
+          <p className="auth-sub k2">Your private workspace is made in the same step.</p>
 
-        {feedback?.banner && (
-          <Banner title={feedback.banner.title}>
-            {feedback.signInLink ? (
-              <Link className="link" to={{ pathname: "/signin", search: location.search }}>
-                Sign in with it
-              </Link>
-            ) : retry.remaining > 0 ? (
-              `Try again in ${retry.remaining} seconds.`
-            ) : (
-              feedback.banner.text
-            )}
-          </Banner>
-        )}
+          {feedback?.banner && (
+            <Banner title={feedback.banner.title}>
+              {feedback.signInLink ? (
+                <Link className="link" to={{ pathname: "/signin", search: location.search }}>
+                  Sign in with it
+                </Link>
+              ) : retry.remaining > 0 ? (
+                `Try again in ${retry.remaining} seconds.`
+              ) : (
+                feedback.banner.text
+              )}
+            </Banner>
+          )}
 
-        <div className="field-pair">
+          <div className="field-pair">
+            <Field
+              label="First name"
+              name="first_name"
+              autoComplete="given-name"
+              maxLength={100}
+              value={firstName}
+              onChange={onChange(setFirstName)}
+              error={fieldErrors.first_name}
+            />
+            <Field
+              label="Last name"
+              optional
+              name="last_name"
+              autoComplete="family-name"
+              maxLength={100}
+              value={lastName}
+              onChange={onChange(setLastName)}
+              error={fieldErrors.last_name}
+            />
+          </div>
           <Field
-            label="First name"
-            name="first_name"
-            autoComplete="given-name"
-            maxLength={100}
-            value={firstName}
-            onChange={onChange(setFirstName)}
-            error={fieldErrors.first_name}
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            value={email}
+            onChange={onChange(setEmail)}
+            error={fieldErrors.email}
           />
-          <Field
-            label="Last name"
-            optional
-            name="last_name"
-            autoComplete="family-name"
-            maxLength={100}
-            value={lastName}
-            onChange={onChange(setLastName)}
-            error={fieldErrors.last_name}
+          <PasswordField
+            name="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={onChange(setPassword)}
+            error={fieldErrors.password}
+            hint={passwordHint(password.length)}
           />
-        </div>
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          value={email}
-          onChange={onChange(setEmail)}
-          error={fieldErrors.email}
-        />
-        <PasswordField
-          name="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={onChange(setPassword)}
-          error={fieldErrors.password}
-          hint={passwordHint(password.length)}
-        />
 
-        <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
-          {cta}
-        </button>
+          <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
+            {cta}
+          </button>
 
-        <p className="auth-swap k2">
-          Already have an account?{" "}
-          <Link className="link" to={{ pathname: "/signin", search: location.search }}>
-            Sign in
-          </Link>
-        </p>
-      </form>
+          <p className="auth-swap k2">
+            Already have an account?{" "}
+            <Link className="link" to={{ pathname: "/signin", search: location.search }}>
+              Sign in
+            </Link>
+          </p>
+        </form>
+        <DemoEntry />
+      </div>
     </AuthLayout>
   );
 }

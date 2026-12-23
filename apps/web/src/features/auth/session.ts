@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchSession, login, logout, signup } from "../../api/auth";
+import { fetchSession, login, logout, signup, startDemo } from "../../api/auth";
 
 // Data is the user, or null when nobody is signed in.
 export const SESSION_KEY = ["session"] as const;
@@ -44,14 +44,29 @@ export function useSignup() {
   });
 }
 
+export function useStartDemo() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: startDemo,
+    // Same as a sign-in: the session changes, and the GuestOnly route does the redirect.
+    onSuccess: (user) => {
+      client.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
+      client.setQueryData(SESSION_KEY, user);
+    },
+  });
+}
+
+// Where to go after a sign-out. "signup" is for a demo visitor who wants a real account.
+export type AfterSignOut = { then?: "signup" };
+
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: logout,
+    mutationFn: (_after?: AfterSignOut) => logout(),
     // The cache of the last person is removed in GuestOnly, after the screens have unmounted.
-    onSuccess: () => {
+    onSuccess: (_result, after) => {
       // First the marker, then the session: the guard reads the marker when the session ends.
-      client.setQueryData(SESSION_ENDED_KEY, true);
+      client.setQueryData(SESSION_ENDED_KEY, after?.then ?? true);
       client.setQueryData(SESSION_KEY, null);
     },
   });

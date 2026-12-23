@@ -5,6 +5,7 @@ import { Icon } from "../../components/Icon";
 import { useSidebarSlim } from "../../lib/sidebar";
 import { NewItemDrawer } from "../items/NewItemDrawer";
 import { Palette } from "../palette/Palette";
+import { DemoStrip } from "./DemoStrip";
 import { Breadcrumb } from "./Breadcrumb";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { Sidebar } from "./Sidebar";
@@ -81,6 +82,7 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
       />
 
       <div className="shell-main">
+        <DemoStrip />
         <header className="topbar">
           <button
             type="button"
