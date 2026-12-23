@@ -47,16 +47,58 @@ describe("the home address", () => {
     }
   });
 
-  it("sends a signed-in person to the workspace and never draws the landing page", async () => {
+  // Signed in as `email`, on the landing page.
+  async function signedInAs(email: string) {
+    const { calls } = mockFetch({
+      "GET /auth/me": () => json(200, { user: { ...VISITOR, email } }),
+      "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
+      ...shellMocks(),
+    });
+    const { router } = renderApp("/");
+    await headline();
+    return { router, calls };
+  }
+
+  it("shows the landing page to a signed-in person too, with the way back to the app", async () => {
+    const { router, calls } = await signedInAs("ana@example.com");
+    expect(router.state.location.pathname).toBe("/");
+
+    // Nothing here may start a demo: it would replace this person's session.
+    expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull();
+
+    const links = screen.getAllByRole("link", { name: "Open your workspace" });
+    expect(links).toHaveLength(3);
+    await userEvent.setup().click(links[0]!);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1"));
+    expect(calls.some((call) => call.path === "/demo/sandbox")).toBe(false);
+  });
+
+  it("offers a demo visitor the way back to the demo", async () => {
+    await signedInAs(VISITOR.email);
+    expect(screen.getAllByRole("link", { name: "Return to the demo" })).toHaveLength(3);
+  });
+
+  it("asks a signed-out person who opens /w to sign in, without a pointless ?next", async () => {
+    mockFetch({ "GET /auth/me": signedOut });
+    const { router } = renderApp("/w");
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(router.state.location.search).toBe("");
+  });
+
+  it.each([
+    ["/nowhere", "/"],
+    ["/w/not-mine", "/w"],
+  ])("leads from the missing page %s back to %s", async (path, home) => {
     mockFetch({
       "GET /auth/me": () => json(200, { user: VISITOR }),
       "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
       ...shellMocks(),
     });
-    const { router } = renderApp("/");
-
-    await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1"));
-    expect(screen.queryByText(HEADLINE)).toBeNull();
+    renderApp(path);
+    const link = await screen.findByRole("link", { name: "Back to the start" });
+    expect(link.getAttribute("href")).toBe(home);
   });
 
   it("still shows when the API is down", async () => {

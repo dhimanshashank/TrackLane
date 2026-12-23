@@ -1,10 +1,13 @@
 import "../../styles/landing.css";
 import { useEffect } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import type { User } from "../../api/auth";
 import { PassRelayMark } from "../../components/PassRelayMark";
+import { isDemoUser } from "../../lib/demo";
 import { useTheme } from "../../lib/theme";
 import { Banner } from "../auth/Banner";
 import { demoProblem } from "../auth/demo-problem";
+import { APP_HOME } from "../auth/safe-next";
 import { useStartDemo } from "../auth/session";
 import { AgentBoundary } from "./AgentBoundary";
 import { PROOF, REPO_URL, ROADMAP, SECTIONS } from "./content";
@@ -12,9 +15,10 @@ import { HeroRecord } from "./HeroRecord";
 import { Lineage } from "./Lineage";
 import { Walkthrough } from "./Walkthrough";
 
-// The public page at "/" for a signed-out visitor (see HomePage). It asks the API for nothing
-// until the visitor opens the demo.
-export function LandingPage() {
+// The public page at "/" (see HomePage). It asks the API for nothing until the visitor opens the
+// demo. user: null for a signed-out visitor, and also when we could not find out.
+export function LandingPage({ user }: { user: User | null }) {
+  const navigate = useNavigate();
   // One mutation for the three demo buttons, so two clicks cannot open two demos.
   const demo = useStartDemo();
   const problem = demo.isError ? demoProblem(demo.error) : null;
@@ -32,16 +36,23 @@ export function LandingPage() {
     };
   }, []);
 
-  const demoButton = (label: string, className: string) => (
-    <button
-      type="button"
-      className={`btn btn-primary ${className}`}
-      disabled={demo.isPending}
-      onClick={() => demo.mutate()}
-    >
-      {demo.isPending ? "Opening the demo" : label}
-    </button>
-  );
+  // A signed-in person gets the way back into the app instead. Starting a demo would replace
+  // their session with the one of a sandbox.
+  const mainButton = (label: string, className = "") =>
+    user ? (
+      <Link className={`btn btn-primary ${className}`} to={APP_HOME}>
+        {isDemoUser(user) ? "Return to the demo" : "Open your workspace"}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        className={`btn btn-primary ${className}`}
+        disabled={demo.isPending}
+        onClick={() => demo.mutate(undefined, { onSuccess: () => void navigate(APP_HOME) })}
+      >
+        {demo.isPending ? "Opening the demo" : label}
+      </button>
+    );
 
   return (
     <div className="lp" id="top">
@@ -71,10 +82,12 @@ export function LandingPage() {
                 <path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />
               </svg>
             </button>
-            <Link className="btn lp-ghost" to="/signin">
-              Sign in
-            </Link>
-            {demoButton("Open live demo", "")}
+            {!user && (
+              <Link className="btn lp-ghost" to="/signin">
+                Sign in
+              </Link>
+            )}
+            {mainButton("Open live demo")}
           </div>
         </div>
         {/* In the header, because it stays on screen: every demo button reports here. */}
@@ -94,7 +107,7 @@ export function LandingPage() {
               decisions, stages and branch that went with it.
             </p>
             <div className="lp-actions">
-              {demoButton("Open the live demo", "lp-big")}
+              {mainButton("Open the live demo", "lp-big")}
               <a
                 className="btn btn-secondary lp-big"
                 href={REPO_URL}
@@ -178,12 +191,14 @@ export function LandingPage() {
         </section>
 
         <section className="lp-w lp-final">
-          <h2>Open the demo and look around</h2>
+          <h2>{user ? "Pick up where you left off" : "Open the demo and look around"}</h2>
           <div className="lp-actions">
-            {demoButton("Open the live demo", "lp-big")}
-            <Link className="btn btn-secondary lp-big" to="/signup">
-              Create an account
-            </Link>
+            {mainButton("Open the live demo", "lp-big")}
+            {!user && (
+              <Link className="btn btn-secondary lp-big" to="/signup">
+                Create an account
+              </Link>
+            )}
           </div>
         </section>
       </main>

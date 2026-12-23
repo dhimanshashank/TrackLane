@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { GuestOnly, RequireAuth } from "../features/auth/guards";
+import { APP_HOME } from "../features/auth/safe-next";
 import { SignInPage } from "../features/auth/SignInPage";
 import { SignUpPage } from "../features/auth/SignUpPage";
 import { WelcomePage } from "../features/auth/WelcomePage";
@@ -12,6 +13,7 @@ import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
 import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
+import { WorkspaceRedirect } from "../features/shell/WorkspaceRedirect";
 
 // Layout routes without a path: they add a check around their children.
 export const routes: RouteObject[] = [
@@ -24,11 +26,11 @@ export const routes: RouteObject[] = [
 
 function appRoutes(): RouteObject[] {
   return [
-    // The landing page, or the first workspace for a signed-in person.
     { path: "/", element: <HomePage /> },
     {
       element: <RequireAuth />,
       children: [
+        { path: APP_HOME, element: <WorkspaceRedirect /> },
         { path: "/welcome", element: <WelcomePage /> },
         {
           path: "/w/:workspaceId",

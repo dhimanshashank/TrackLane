@@ -168,7 +168,7 @@ describe("the demo strip", () => {
       "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
       ...shellMocks(),
     });
-    renderApp("/");
+    renderApp("/w");
 
     await screen.findByRole("navigation", { name: "Main" });
     expect(screen.queryByRole("note")).toBeNull();
@@ -186,7 +186,7 @@ describe("the demo strip", () => {
         return new Response(null, { status: 204 });
       },
     });
-    const { router } = renderApp("/");
+    const { router } = renderApp("/w");
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "Create your own account" }));

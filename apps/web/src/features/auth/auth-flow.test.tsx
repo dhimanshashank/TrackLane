@@ -30,7 +30,7 @@ describe("route guard", () => {
       "GET /workspaces": () => json(200, WORKSPACES),
       ...shellMocks(),
     });
-    renderApp("/");
+    renderApp("/w");
     await screen.findByRole("navigation", { name: "Main" });
     expect(await screen.findByText("Demo Studio")).toBeTruthy();
   });
@@ -50,7 +50,7 @@ describe("route guard", () => {
     });
     const { router } = renderApp("/signin?next=//evil.example");
     await screen.findByRole("navigation", { name: "Main" });
-    // The safe fallback is "/", and "/" goes on to the first workspace.
+    // The safe fallback is /w, and /w goes on to the first workspace.
     expect(router.state.location.pathname).toBe("/w/w1");
   });
 });
@@ -243,7 +243,7 @@ describe("sign out and expiry", () => {
         return new Response(null, { status: 204 });
       },
     });
-    const { router, queryClient } = renderApp("/");
+    const { router, queryClient } = renderApp("/w");
     const user = userEvent.setup();
 
     await signOutFromMenu(user);
