@@ -90,7 +90,9 @@ export function HeroRecord() {
             </form>
           ) : (
             <div className="lp-closed">
-              <p className="k2">Round {round.n} is closed. You can read it, not change it.</p>
+              <p className="k2">
+                Round {round.n} is closed. New entries go to round {OPEN_ROUND.n}.
+              </p>
               <button
                 type="button"
                 className="btn btn-secondary"

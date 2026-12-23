@@ -10,7 +10,7 @@ import { demoProblem } from "../auth/demo-problem";
 import { APP_HOME } from "../auth/safe-next";
 import { useStartDemo } from "../auth/session";
 import { AgentBoundary } from "./AgentBoundary";
-import { PROOF, REPO_URL, ROADMAP, SECTIONS } from "./content";
+import { MAKER_URL, PROOF, REPO_URL, ROADMAP, SECTIONS } from "./content";
 import { HeroRecord } from "./HeroRecord";
 import { Lineage } from "./Lineage";
 import { Walkthrough } from "./Walkthrough";
@@ -108,14 +108,11 @@ export function LandingPage({ user }: { user: User | null }) {
             </p>
             <div className="lp-actions">
               {mainButton("Open the live demo", "lp-big")}
-              <a
-                className="btn btn-secondary lp-big"
-                href={REPO_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Read the code
-              </a>
+              {!user && (
+                <Link className="btn btn-secondary lp-big" to="/signup">
+                  Create an account
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -155,14 +152,12 @@ export function LandingPage({ user }: { user: User | null }) {
           <AgentBoundary />
         </section>
 
-        <section id="built" className="lp-w lp-section">
+        <section id="data" className="lp-w lp-section">
           <div className="lp-head">
-            <h2>The rules live in the database, not in a comment</h2>
+            <h2>A record you can rely on later</h2>
             <p className="lp-lede">
-              TypeScript all the way through: Fastify, Zod and Kysely on Postgres 17.{" "}
-              <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">
-                Read the code on GitHub
-              </a>
+              The most important rules are part of the database, so a mistake in the app cannot get
+              past them.
             </p>
           </div>
           <div className="lp-proof">
@@ -177,7 +172,7 @@ export function LandingPage({ user }: { user: User | null }) {
         </section>
 
         <section className="lp-w lp-section">
-          <h2>Where it is now</h2>
+          <h2>What is coming</h2>
           <ol className="lp-road">
             {ROADMAP.map(({ version, what, when }) => (
               <li key={version}>
@@ -205,10 +200,15 @@ export function LandingPage({ user }: { user: User | null }) {
 
       <footer className="lp-foot">
         <div className="lp-w">
-          <span>Built by Shashank Dhiman</span>
           <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
+          <span>
+            Made by{" "}
+            <a className="link" href={MAKER_URL} target="_blank" rel="noreferrer">
+              Shashank Dhiman
+            </a>
+          </span>
           <span>Notes and Git references only. Never your source code.</span>
         </div>
       </footer>

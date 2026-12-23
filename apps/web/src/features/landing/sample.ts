@@ -191,7 +191,7 @@ function lineAt(t: number): Scene["line"] {
   if (t < 10.6) return call("log_entry progress");
   if (t < 12) return call("log_entry blocker");
   if (t < 14.8) return waiting;
-  return { text: "Round 4 is closed. It stays readable as it is.", tone: "placeholder" };
+  return { text: "Round 4 is closed. It stays readable.", tone: "placeholder" };
 }
 
 // The whole walkthrough is a function of one number, the time in seconds. So dragging the line

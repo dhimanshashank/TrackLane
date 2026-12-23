@@ -1,12 +1,14 @@
 import type { IterationType } from "../../api/work-items";
 
 export const REPO_URL = "https://github.com/dhimanshashank/TrackLane";
+// The name in the footer. Put the portfolio address here.
+export const MAKER_URL = "https://github.com/dhimanshashank";
 
 export const SECTIONS = [
   { id: "rounds", name: "Rounds" },
   { id: "walk", name: "Walkthrough" },
   { id: "agents", name: "Agents" },
-  { id: "built", name: "How it is built" },
+  { id: "data", name: "Your data" },
 ] as const;
 
 export const WHY_IT_CAME_BACK: { type: IterationType; text: string }[] = [
@@ -37,7 +39,7 @@ export const CHAPTERS = [
 ];
 
 // Each of these is a public claim about the code. The names are the real ones: see
-// packages/db/migrations/0002_work_records.ts and apps/api/test. Change both together.
+// packages/db/migrations/0002_work_records.ts. Change both together.
 export const PROOF = [
   {
     name: "One open round, always",
@@ -55,18 +57,18 @@ export const PROOF = [
     code: "insert into events\n  (action, payload)\nvalues ('work_item.updated',\n  '{\"before\": …, \"after\": …}')",
   },
   {
-    name: "Tests use the real thing",
-    text: "Route tests send requests through the app to a real Postgres, not a mock of it.",
-    code: "const db = createDb(DATABASE_URL)\nconst app = buildApp(config, { db })\n\nawait app.inject({ method, url })",
+    name: "References, not code",
+    text: "TrackLane keeps branch names, commit ids and merge request numbers. Never source code or diffs.",
+    code: "insert into git_refs\n  (kind, repo, ref)\nvalues ('commit',\n  'reports-api', 'a41c9e2')",
   },
 ];
 
-// The first entry is where the project is now. Update it at each release.
+// The first entry is the current release. Update it at each release.
 export const ROADMAP: { version: string; what: string; when?: string }[] = [
   {
     version: "v0.1",
     what: "Items, rounds, stages and the log",
-    when: "Being built, January 2027",
+    when: "First release, January 2027",
   },
   { version: "v0.2", what: "Audit timeline and search" },
   { version: "v0.3", what: "ClickUp and GitLab" },

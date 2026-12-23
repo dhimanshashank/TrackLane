@@ -6,6 +6,7 @@ import { apiError, json, mockFetch } from "../../test/mock-fetch";
 import { renderApp } from "../../test/render";
 import { SESSION_KEY } from "../auth/session";
 import { AgentBoundary } from "./AgentBoundary";
+import { MAKER_URL, REPO_URL } from "./content";
 import { HeroRecord } from "./HeroRecord";
 import { Lineage } from "./Lineage";
 import { chapterAt, clock, LENGTH, sceneAt } from "./sample";
@@ -30,9 +31,21 @@ describe("the home address", () => {
     await headline();
     expect(router.state.location.pathname).toBe("/");
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/signin");
-    expect(screen.getByRole("link", { name: "Create an account" }).getAttribute("href")).toBe(
-      "/signup",
+    const signUp = screen.getAllByRole("link", { name: "Create an account" });
+    expect(signUp.map((link) => link.getAttribute("href"))).toEqual(["/signup", "/signup"]);
+  });
+
+  it("links the maker and the code in the footer only", async () => {
+    mockFetch({ "GET /auth/me": signedOut });
+    renderApp("/");
+    await headline();
+
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByRole("link", { name: "Shashank Dhiman" }).getAttribute("href")).toBe(
+      MAKER_URL,
     );
+    expect(footer.getByRole("link", { name: "GitHub" }).getAttribute("href")).toBe(REPO_URL);
+    expect(document.querySelectorAll("main a[target=_blank]")).toHaveLength(0);
   });
 
   it("gives every section link a section", async () => {
@@ -178,7 +191,7 @@ describe("the sample record", () => {
     expect(log().textContent).toContain("Peak memory went from 38 MB to 6 MB.");
     expect(screen.getByText("2/3 done")).toBeTruthy();
     expect(screen.getByText("merged")).toBeTruthy();
-    expect(screen.getByText("Round 3 is closed. You can read it, not change it.")).toBeTruthy();
+    expect(screen.getByText("Round 3 is closed. New entries go to round 4.")).toBeTruthy();
     expect(screen.queryByLabelText("Write an entry")).toBeNull();
 
     await person.click(screen.getByRole("button", { name: "Back to round 4" }));
