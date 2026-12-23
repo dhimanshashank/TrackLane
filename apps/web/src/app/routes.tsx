@@ -8,10 +8,10 @@ import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
 import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
-import { WorkspaceRedirect } from "../features/shell/WorkspaceRedirect";
 
 // Layout routes without a path: they add a check around their children.
 export const routes: RouteObject[] = [
@@ -24,10 +24,11 @@ export const routes: RouteObject[] = [
 
 function appRoutes(): RouteObject[] {
   return [
+    // The landing page, or the first workspace for a signed-in person.
+    { path: "/", element: <HomePage /> },
     {
       element: <RequireAuth />,
       children: [
-        { path: "/", element: <WorkspaceRedirect /> },
         { path: "/welcome", element: <WelcomePage /> },
         {
           path: "/w/:workspaceId",

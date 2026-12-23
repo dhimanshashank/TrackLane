@@ -239,10 +239,6 @@ a.item-row:hover {
   gap: 8px;
 }
 
-.pickup-actions .btn {
-  text-decoration: none;
-}
-
 .first-item {
   max-width: 560px;
 }

@@ -1,0 +1,76 @@
+import type { IterationType } from "../../api/work-items";
+
+export const REPO_URL = "https://github.com/dhimanshashank/TrackLane";
+
+export const SECTIONS = [
+  { id: "rounds", name: "Rounds" },
+  { id: "walk", name: "Walkthrough" },
+  { id: "agents", name: "Agents" },
+  { id: "built", name: "How it is built" },
+] as const;
+
+export const WHY_IT_CAME_BACK: { type: IterationType; text: string }[] = [
+  { type: "initial_integration", text: "The first time it ships." },
+  { type: "ui_fixes", text: "A row is cut in half on page two." },
+  { type: "improvement", text: "It works, but it uses 38 MB." },
+  { type: "bug_fix", text: "QA gets a 0-byte file." },
+  { type: "requirement_update", text: "Product now wants landscape." },
+];
+
+export const CHAPTERS = [
+  {
+    name: "The bug comes in",
+    text: "Rounds 1 to 3 stay closed. Round 4 opens with its own branch, and the unfinished stage comes with it.",
+  },
+  {
+    name: "You write down why",
+    text: "One line, marked as a decision. It is the first thing you see next time.",
+  },
+  {
+    name: "The agent picks it up",
+    text: "It reads the round before it starts, then logs what it did and what stopped it. Planned for v0.5.",
+  },
+  {
+    name: "It ships, and the round closes",
+    text: "If it comes back again, that is round 5.",
+  },
+];
+
+// Each of these is a public claim about the code. The names are the real ones: see
+// packages/db/migrations/0002_work_records.ts and apps/api/test. Change both together.
+export const PROOF = [
+  {
+    name: "One open round, always",
+    text: "Two requests can race. Postgres lets one through.",
+    code: "create unique index\n  iterations_one_open_per_item\non iterations (work_item_id)\nwhere closed_at is null",
+  },
+  {
+    name: "Workspaces stay apart",
+    text: "The workspace is part of every key, so a round cannot point at someone else’s item.",
+    code: "foreign key\n  (work_item_id, workspace_id)\nreferences work_items\n  (id, workspace_id)",
+  },
+  {
+    name: "Every change leaves a line",
+    text: "Edits write the old and new values in the same transaction. The app only ever adds to this table.",
+    code: "insert into events\n  (action, payload)\nvalues ('work_item.updated',\n  '{\"before\": …, \"after\": …}')",
+  },
+  {
+    name: "Tests use the real thing",
+    text: "Route tests send requests through the app to a real Postgres, not a mock of it.",
+    code: "const db = createDb(DATABASE_URL)\nconst app = buildApp(config, { db })\n\nawait app.inject({ method, url })",
+  },
+];
+
+// The first entry is where the project is now. Update it at each release.
+export const ROADMAP: { version: string; what: string; when?: string }[] = [
+  {
+    version: "v0.1",
+    what: "Items, rounds, stages and the log",
+    when: "Being built, January 2027",
+  },
+  { version: "v0.2", what: "Audit timeline and search" },
+  { version: "v0.3", what: "ClickUp and GitLab" },
+  { version: "v0.4", what: "Live updates" },
+  { version: "v0.5", what: "Agents over MCP" },
+  { version: "v1.0", what: "Teams" },
+];

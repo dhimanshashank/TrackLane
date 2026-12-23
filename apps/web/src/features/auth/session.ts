@@ -6,7 +6,7 @@ export const SESSION_KEY = ["session"] as const;
 
 // Set when the person chose to sign out. The route guard then does not keep the page in ?next:
 // the next person who signs in may not own that page. It starts with "session", so the clean-up
-// in GuestOnly keeps it. A new sign-in or sign-up removes it.
+// (useForgetLastPerson) keeps it. A new sign-in or sign-up removes it.
 export const SESSION_ENDED_KEY = ["session", "ended-by-user"] as const;
 
 // Set by a successful sign-up, until the person has seen the workspace step (/welcome).
@@ -63,7 +63,7 @@ export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (_after?: AfterSignOut) => logout(),
-    // The cache of the last person is removed in GuestOnly, after the screens have unmounted.
+    // The cache of the last person is removed by useForgetLastPerson, after the screens have unmounted.
     onSuccess: (_result, after) => {
       // First the marker, then the session: the guard reads the marker when the session ends.
       client.setQueryData(SESSION_ENDED_KEY, after?.then ?? true);
