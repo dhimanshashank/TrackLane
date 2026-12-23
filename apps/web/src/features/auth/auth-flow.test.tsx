@@ -164,6 +164,8 @@ describe("sign up", () => {
     await user.type(screen.getByLabelText("Password"), "12345678");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
+    // Step 2: the workspace that sign-up made. Keeping it needs no request.
+    await user.click(await screen.findByRole("button", { name: "Keep these and continue" }));
     await screen.findByRole("navigation", { name: "Main" });
     expect(queryClient.getQueryData(SESSION_ENDED_KEY)).toBeUndefined();
   });
@@ -201,6 +203,7 @@ describe("sign up", () => {
     await user.type(screen.getByLabelText("Password"), "12345678");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
+    await user.click(await screen.findByRole("button", { name: "Keep these and continue" }));
     await screen.findByRole("navigation", { name: "Main" });
     expect(calls.find((call) => call.path === "/auth/signup")?.body).toEqual({
       email: "ana@example.com",

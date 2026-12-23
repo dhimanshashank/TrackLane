@@ -1,8 +1,11 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ApiError } from "../../api/client";
+import type { useDraft } from "../../lib/drafts";
 import type { Round } from "../../api/record";
 import type { EntryKind } from "../../api/work-items";
 import { ENTRY_KIND, ENTRY_KINDS, isOpen, nextStage } from "./helpers";
 import { writeErrorText } from "./errors";
+import { GitRefForm } from "./GitRefForm";
 import { useAddEntry } from "./queries";
 
 type Props = {
@@ -13,6 +16,8 @@ type Props = {
   nextPosition: number;
   onGoToRound: (position: number) => void;
   onStartRound: () => void;
+  // The text and the kind live in the page, so the empty-round prompts can fill them too.
+  draft: ReturnType<typeof useDraft>;
 };
 
 // A new entry always goes to the open round. A closed round is a record: it cannot take more.
@@ -24,11 +29,13 @@ export function Composer({
   nextPosition,
   onGoToRound,
   onStartRound,
+  draft,
 }: Props) {
   const add = useAddEntry(workspaceId, number);
-  const [kind, setKind] = useState<EntryKind>("progress");
-  const [body, setBody] = useState("");
+  const { kind, body, setKind, setBody, clear } = draft;
   const [alsoBlock, setAlsoBlock] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
 
   if (!isOpen(selected)) {
     return (
@@ -73,14 +80,32 @@ export function Composer({
       },
       {
         onSuccess: () => {
-          setBody("");
+          clear();
           setAlsoBlock(false);
         },
       },
     );
   }
 
+  function pickKind(id: EntryKind) {
+    setKind(id);
+    textRef.current?.focus();
+  }
+
+  function retry() {
+    add.reset();
+    textRef.current?.form?.requestSubmit();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // 1 to 4 pick the kind while the box is empty. With text in the box, a digit is just a digit.
+    const digit = /^[1-4]$/.test(event.key) ? Number(event.key) : 0;
+    if (digit && body === "" && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      const id = ENTRY_KINDS[digit - 1];
+      if (id) setKind(id);
+      return;
+    }
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
@@ -90,20 +115,42 @@ export function Composer({
   return (
     <form className="composer" onSubmit={submit}>
       <div className="composer-kinds" role="group" aria-label="Kind of entry">
-        {ENTRY_KINDS.map((id) => (
+        {ENTRY_KINDS.map((id, index) => (
           <button
             key={id}
             type="button"
             className="feed-filter"
             aria-pressed={id === kind}
-            onClick={() => setKind(id)}
+            aria-keyshortcuts={String(index + 1)}
+            onClick={() => pickKind(id)}
           >
+            <span className="tl-mono k3 kind-key" aria-hidden="true">
+              {index + 1}
+            </span>
             {ENTRY_KIND[id].label}
           </button>
         ))}
+        <button
+          type="button"
+          className="feed-filter composer-plus"
+          aria-expanded={adding}
+          onClick={() => setAdding((value) => !value)}
+        >
+          + Commit or MR
+        </button>
       </div>
+      {adding && (
+        <GitRefForm
+          workspaceId={workspaceId}
+          number={number}
+          repoHint={selected.git_refs.find((ref) => ref.kind === "branch")?.repo}
+          onClose={() => setAdding(false)}
+        />
+      )}
       <textarea
+        ref={textRef}
         className="input textarea composer-text"
+        id="composer-text"
         aria-label="Write an entry"
         rows={3}
         maxLength={20000}
@@ -115,7 +162,22 @@ export function Composer({
           if (add.isError) add.reset();
         }}
       />
-      {add.isError && <p role="alert">{writeErrorText(add.error)}</p>}
+      {add.isError &&
+        (add.error instanceof ApiError && add.error.code === "NETWORK" ? (
+          <div className="kept" role="alert">
+            <p>
+              <strong>Connection lost while writing</strong>
+            </p>
+            <p className="k2">
+              What you wrote is kept in this tab. It is not saved on the server yet.
+            </p>
+            <button type="button" className="btn btn-secondary" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p role="alert">{writeErrorText(add.error)}</p>
+        ))}
       <div className="composer-foot">
         {blockable ? (
           <label className="k2 composer-check">
@@ -127,7 +189,7 @@ export function Composer({
             Also mark “{blockable.name}” as blocked
           </label>
         ) : (
-          <span className="k3">Cmd or Ctrl and Enter to log</span>
+          <span className="k3">Cmd or Ctrl and Enter to log. 1 to 4 pick the kind.</span>
         )}
         <button type="submit" className="btn btn-secondary" disabled={!trimmed || add.isPending}>
           {add.isPending ? "Logging" : "Log entry"}

@@ -11,12 +11,15 @@ import {
   fetchStream,
   patchEntry,
   patchItem,
+  patchRoundSummary,
+  postGitRef,
   patchStage,
   postEntry,
   postRound,
   postStage,
   type ItemPatch,
   type NewEntry,
+  type NewGitRef,
   type NewRound,
   type StreamFilter,
 } from "../../api/record";
@@ -114,4 +117,25 @@ export function useEditEntry(workspaceId: string, number: number) {
       patchEntry(workspaceId, number, vars.entryId, { body: vars.body }),
     true,
   );
+}
+
+export function useEditSummary(workspaceId: string, number: number, position: number) {
+  return useWrite(
+    workspaceId,
+    (summary: string | null) => patchRoundSummary(workspaceId, number, position, summary),
+    true,
+  );
+}
+
+export function useAddGitRef(workspaceId: string, number: number) {
+  return useWrite(workspaceId, (ref: NewGitRef) => postGitRef(workspaceId, number, ref), true);
+}
+
+// The log of one round, for the packet that the "MCP context" tab shows. Under the workspace
+// prefix, so every write refreshes it.
+export function usePacketLog(workspaceId: string, number: number, position: number) {
+  return useQuery({
+    queryKey: ["workspace", workspaceId, "item", number, "packet", position] as const,
+    queryFn: ({ signal }) => fetchStream(workspaceId, number, position, "log", undefined, signal),
+  });
 }

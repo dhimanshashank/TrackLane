@@ -2,6 +2,9 @@ import type { RouteObject } from "react-router";
 import { GuestOnly, RequireAuth } from "../features/auth/guards";
 import { SignInPage } from "../features/auth/SignInPage";
 import { SignUpPage } from "../features/auth/SignUpPage";
+import { WelcomePage } from "../features/auth/WelcomePage";
+import { ProfilePage } from "../features/account/ProfilePage";
+import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
@@ -25,6 +28,7 @@ function appRoutes(): RouteObject[] {
       element: <RequireAuth />,
       children: [
         { path: "/", element: <WorkspaceRedirect /> },
+        { path: "/welcome", element: <WelcomePage /> },
         {
           path: "/w/:workspaceId",
           element: <WorkspaceLayout />,
@@ -40,18 +44,8 @@ function appRoutes(): RouteObject[] {
                 />
               ),
             },
-            {
-              path: "profile",
-              element: (
-                <PlaceholderPage title="Profile" text="Your profile arrives in the next phase." />
-              ),
-            },
-            {
-              path: "settings",
-              element: (
-                <PlaceholderPage title="Settings" text="Settings arrive in the next phase." />
-              ),
-            },
+            { path: "profile", element: <ProfilePage /> },
+            { path: "settings", element: <SettingsPage /> },
           ],
         },
       ],

@@ -40,8 +40,10 @@ export function fetchItems(
   cursor: string | undefined,
   signal?: AbortSignal,
   limit = 20,
+  type?: IterationType,
 ) {
   const params = new URLSearchParams({ status: filter, limit: String(limit) });
+  if (type) params.set("type", type);
   if (cursor) params.set("cursor", cursor);
   return api<ItemsPage>(`/workspaces/${workspaceId}/items?${params}`, { signal });
 }

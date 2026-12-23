@@ -95,7 +95,9 @@ describe("palette", () => {
     // A browser puts the focus in the input when showModal() runs. jsdom does not.
     screen.getByRole("combobox", { name: "Search" }).focus();
     const selected = () =>
-      screen.getAllByRole("option").findIndex((o) => o.getAttribute("aria-selected") === "true");
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .findIndex((o) => o.getAttribute("aria-selected") === "true");
     expect(selected()).toBe(0);
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(selected()).toBe(2);
@@ -105,7 +107,7 @@ describe("palette", () => {
     expect(selected()).toBe(0);
 
     // Past the last row, the selection stays on the last row.
-    const last = screen.getAllByRole("option").length - 1;
+    const last = within(screen.getByRole("listbox")).getAllByRole("option").length - 1;
     await user.keyboard("{ArrowDown>12/}");
     expect(selected()).toBe(last);
   });
@@ -122,7 +124,7 @@ describe("palette", () => {
     box.focus();
     await user.keyboard("{ArrowDown}{ArrowDown}");
     await user.type(box, "demo");
-    const options = screen.getAllByRole("option");
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options[0]?.getAttribute("aria-selected")).toBe("true");
     expect(options.filter((o) => o.getAttribute("aria-selected") === "true")).toHaveLength(1);
   });

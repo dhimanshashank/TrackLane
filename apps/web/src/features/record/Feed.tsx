@@ -1,23 +1,30 @@
 import { useState } from "react";
-import type { StreamEvent, StreamFilter } from "../../api/record";
+import type { EntryKind } from "../../api/work-items";
+import { useDelayed } from "../../lib/use-delayed";
+import type { Round, StreamEvent, StreamFilter } from "../../api/record";
 import { Banner } from "../auth/Banner";
 import { useSession } from "../auth/session";
 import { formatWhen } from "../items/helpers";
 import { EntryEditor } from "./EntryEditor";
 import { writeErrorText } from "./errors";
-import { describeEvent, ENTRY_KIND } from "./helpers";
+import { describeEvent, ENTRY_KIND, filterCount, STREAM_FILTER_LABEL } from "./helpers";
 import { useEditEntry, useStream } from "./queries";
 
-const FILTERS: { id: StreamFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "log", label: "Log" },
-  { id: "git", label: "Git" },
-  { id: "events", label: "Events" },
+const FILTERS: StreamFilter[] = ["all", "log", "key", "notes", "agent", "git", "events"];
+
+const ASKS: [EntryKind, string][] = [
+  ["progress", "What moved forward?"],
+  ["decision", "What did you choose, and why?"],
+  ["blocker", "What is stopping you?"],
+  ["context", "What will you have forgotten in three weeks?"],
 ];
 
 const EMPTY_TEXT: Record<StreamFilter, string> = {
   all: "Nothing recorded in this round yet.",
   log: "No log entries in this round yet.",
+  key: "No decisions or blockers in this round.",
+  notes: "No progress or context entries in this round.",
+  agent: "No agent wrote in this round.",
   git: "No Git events in this round.",
   events: "No other events in this round.",
 };
@@ -25,8 +32,13 @@ const EMPTY_TEXT: Record<StreamFilter, string> = {
 type Props = {
   workspaceId: string;
   number: number;
-  position: number;
+  round: Round;
+  filter: StreamFilter;
+  onFilter: (filter: StreamFilter) => void;
   stageNames: ReadonlyMap<string, string>;
+  // An open round with nothing in it asks the four questions. Picking one fills the composer.
+  onAsk: (kind: EntryKind) => void;
+  canWrite: boolean;
 };
 
 type EditProps = {
@@ -107,38 +119,57 @@ function FeedItem({
 
 // The record of one round, oldest first like a conversation. The API sends the newest first, and
 // "Show earlier" asks for the page before the oldest one that is loaded.
-export function Feed({ workspaceId, number, position, stageNames }: Props) {
-  const [filter, setFilter] = useState<StreamFilter>("all");
-  const stream = useStream(workspaceId, number, position, filter);
+export function Feed({
+  workspaceId,
+  number,
+  round,
+  filter,
+  onFilter,
+  stageNames,
+  onAsk,
+  canWrite,
+}: Props) {
+  const stream = useStream(workspaceId, number, round.position, filter);
   const session = useSession();
   const editEntry = useEditEntry(workspaceId, number);
   const [editingId, setEditingId] = useState<string | null>(null);
   const now = new Date();
+  const skeleton = useDelayed(stream.isPending);
+  const asking = round.entry_count === 0 && filter === "all" && canWrite;
 
   const events = (stream.data?.pages.flatMap((page) => page.items) ?? []).reverse();
 
   return (
     <section aria-label="Record" className="feed-section">
       <div className="feed-filters" role="group" aria-label="Filter the record">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="feed-filter"
-            aria-pressed={item.id === filter}
-            onClick={() => setFilter(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
+        {FILTERS.map((id) => {
+          const count = filterCount(round, id);
+          // Nobody wrote as an agent: the filter would only lead to an empty page.
+          if (id === "agent" && count === 0 && filter !== "agent") return null;
+          return (
+            <button
+              key={id}
+              type="button"
+              className="feed-filter"
+              aria-pressed={id === filter}
+              onClick={() => onFilter(id)}
+            >
+              {STREAM_FILTER_LABEL[id]}
+              {count !== null && <span className="tl-mono k3 feed-count">{count}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {stream.isPending ? (
-        <div role="status" aria-label="Loading the record">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="feed-skeleton" />
-          ))}
-        </div>
+        // Nothing for the first 200 ms: a fast answer needs no skeleton.
+        skeleton && (
+          <div role="status" aria-label="Loading the record">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="feed-skeleton" />
+            ))}
+          </div>
+        )
       ) : !stream.data ? (
         <>
           <Banner title="Could not load the record">Check your connection and try again.</Banner>
@@ -168,7 +199,7 @@ export function Feed({ workspaceId, number, position, stageNames }: Props) {
             </p>
           )}
           {events.length === 0 ? (
-            <p className="k2">{EMPTY_TEXT[filter]}</p>
+            !asking && <p className="k2">{EMPTY_TEXT[filter]}</p>
           ) : (
             <ol className="feed" aria-label="Round record">
               {events.map((event) => {
@@ -208,6 +239,25 @@ export function Feed({ workspaceId, number, position, stageNames }: Props) {
                 );
               })}
             </ol>
+          )}
+          {/* Written nothing yet: an event such as "Work item created" is not an entry. */}
+          {asking && (
+            <div className="asks">
+              <p className="k2">Nothing is written in this round yet. Answer any of these.</p>
+              <ul>
+                {ASKS.map(([kind, question], index) => (
+                  <li key={kind}>
+                    <button type="button" className="ask" onClick={() => onAsk(kind)}>
+                      <span className="tl-mono k3">{index + 1}</span>
+                      <span className={`feed-kind tone-${ENTRY_KIND[kind].tone}`}>
+                        {ENTRY_KIND[kind].label}
+                      </span>
+                      <span className="k2">{question}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </>
       )}

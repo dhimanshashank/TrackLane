@@ -425,3 +425,11 @@
     padding: 24px 0;
   }
 }
+
+.keep {
+  margin-top: 8px;
+}
+
+.key-preview {
+  margin: 0 0 18px;
+}

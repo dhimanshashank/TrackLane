@@ -50,6 +50,7 @@ export function makeStage(n: number, overrides: Partial<RoundStage> = {}): Round
     name: `Stage ${n}`,
     status: "pending",
     completed_at: null,
+    carried_from_round: null,
     ...overrides,
   };
 }
@@ -63,6 +64,9 @@ export function makeRound(position: number, overrides: Partial<Round> = {}): Rou
     started_at: "2026-11-02T10:00:00.000Z",
     closed_at: null,
     entry_count: 0,
+    entry_counts: { progress: 0, decision: 0, blocker: 0, context: 0, agent: 0 },
+    latest_decision: null,
+    latest_blocker: null,
     stages: [],
     git_refs: [],
     ...overrides,

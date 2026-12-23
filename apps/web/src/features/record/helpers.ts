@@ -1,4 +1,4 @@
-import type { Round, StreamEvent } from "../../api/record";
+import type { Round, StreamEvent, StreamFilter } from "../../api/record";
 import type { EntryKind, ItemStatus, StageStatus } from "../../api/work-items";
 
 // The route gives a string. Only a whole number that the API can read is an item number.
@@ -113,6 +113,8 @@ export function describeEvent(event: StreamEvent, stageNames: ReadonlyMap<string
       return typeof after.position === "number"
         ? `Round ${after.position} started`
         : "Round started";
+    case "iteration.updated":
+      return "Round summary changed";
     case "entry.added":
       return "Entry added";
     case "entry.updated":
@@ -137,3 +139,38 @@ export function describeEvent(event: StreamEvent, stageNames: ReadonlyMap<string
       return event.action;
   }
 }
+
+// The filters of the record, in the order of the design. "agent" shows only when an agent wrote.
+export const STREAM_FILTER_LABEL = {
+  all: "All",
+  log: "Log",
+  key: "Key",
+  notes: "Notes",
+  agent: "Agent",
+  git: "Git",
+  events: "Events",
+} as const satisfies Record<StreamFilter, string>;
+
+export function parseStreamFilter(raw: string | null): StreamFilter {
+  return raw !== null && raw in STREAM_FILTER_LABEL ? (raw as StreamFilter) : "all";
+}
+
+// The number next to a filter. null: no number (the filter mixes entries and events).
+export function filterCount(round: Round, filter: StreamFilter) {
+  const counts = round.entry_counts;
+  switch (filter) {
+    case "log":
+      return round.entry_count;
+    case "key":
+      return counts.decision + counts.blocker;
+    case "notes":
+      return counts.progress + counts.context;
+    case "agent":
+      return counts.agent;
+    default:
+      return null;
+  }
+}
+
+// About four characters to a token. A guess, and the screen says "about".
+export const estimateTokens = (text: string) => Math.max(1, Math.round(text.length / 40) * 10);
