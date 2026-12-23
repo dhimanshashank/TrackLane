@@ -17,13 +17,11 @@ const signedOut = () => apiError(401, "UNAUTHENTICATED", "Login required");
 describe("route guard", () => {
   it("sends a signed-out person to /signin and keeps the wanted path in ?next", async () => {
     mockFetch({ "GET /auth/me": signedOut });
-    const { router } = renderApp("/");
+    const { router } = renderApp("/w/w1/items/14");
 
     await screen.findByRole("heading", { name: "Sign in" });
     expect(router.state.location.pathname).toBe("/signin");
-
-    // Not "/" itself: that would give a pointless ?next=%2F
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?next=%2Fw%2Fw1%2Fitems%2F14");
   });
 
   it("shows the app when a session exists", async () => {
@@ -32,16 +30,16 @@ describe("route guard", () => {
       "GET /workspaces": () => json(200, WORKSPACES),
       ...shellMocks(),
     });
-    renderApp("/");
+    renderApp("/w");
     await screen.findByRole("navigation", { name: "Main" });
     expect(await screen.findByText("Demo Studio")).toBeTruthy();
   });
 
   it("does not send a person to /signin when the check itself fails", async () => {
     mockFetch({ "GET /auth/me": () => apiError(500, "INTERNAL", "boom") });
-    const { router } = renderApp("/");
+    const { router } = renderApp("/w/w1");
     await screen.findByRole("heading", { name: "Connection lost" });
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/w/w1");
   });
 
   it("sends a signed-in person away from /signin, to a safe ?next", async () => {
@@ -52,7 +50,7 @@ describe("route guard", () => {
     });
     const { router } = renderApp("/signin?next=//evil.example");
     await screen.findByRole("navigation", { name: "Main" });
-    // The safe fallback is "/", and "/" goes on to the first workspace.
+    // The safe fallback is /w, and /w goes on to the first workspace.
     expect(router.state.location.pathname).toBe("/w/w1");
   });
 });
@@ -245,7 +243,7 @@ describe("sign out and expiry", () => {
         return new Response(null, { status: 204 });
       },
     });
-    const { router, queryClient } = renderApp("/");
+    const { router, queryClient } = renderApp("/w");
     const user = userEvent.setup();
 
     await signOutFromMenu(user);
@@ -302,7 +300,7 @@ describe("sign out and expiry", () => {
       "GET /auth/me": () => json(200, { user: USER }),
       "GET /workspaces": () => apiError(401, "UNAUTHENTICATED", "Login required"),
     });
-    const { router } = renderApp("/");
+    const { router } = renderApp("/w/w1");
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/signin"));
   });

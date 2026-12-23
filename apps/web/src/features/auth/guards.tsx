@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { Message } from "../../components/Message";
-import { safeNext } from "./safe-next";
+import { APP_HOME, safeNext } from "./safe-next";
 import { SESSION_ENDED_KEY, SESSION_KEY, WELCOME_KEY, useSession } from "./session";
 
 // Layout route: everything inside needs a signed-in person.
@@ -30,11 +30,24 @@ export function RequireAuth() {
     if (ended === "signup") return <Navigate to="/signup" replace />;
     const endedByUser = ended === true;
     const here = location.pathname + location.search;
-    const search = here === "/" || endedByUser ? "" : `?next=${encodeURIComponent(here)}`;
+    // APP_HOME is where a sign-in goes anyway.
+    const search = here === APP_HOME || endedByUser ? "" : `?next=${encodeURIComponent(here)}`;
     return <Navigate to={{ pathname: "/signin", search }} replace />;
   }
 
   return <Outlet />;
+}
+
+// Nobody is signed in, so the next person must not see the data of the last one.
+// It runs on the pages for signed-out people, after the app screens have unmounted. If it ran
+// earlier, a screen that is still mounted would fetch its removed query again.
+export function useForgetLastPerson(signedOut: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (signedOut) {
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    }
+  }, [signedOut, client]);
 }
 
 // Layout route: the sign-in and sign-up pages. A signed-in person has no use for them.
@@ -44,15 +57,7 @@ export function GuestOnly() {
   const client = useQueryClient();
   const [params] = useSearchParams();
 
-  const signedOut = session.data === null;
-  useEffect(() => {
-    // Nobody is signed in, so the next person must not see the data of the last one.
-    // This runs after the app screens have unmounted. If it ran earlier, a screen that is
-    // still mounted would fetch its removed query again.
-    if (signedOut) {
-      client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
-    }
-  }, [signedOut, client]);
+  useForgetLastPerson(session.data === null);
 
   if (session.isPending) return <Message>Loading</Message>;
   if (session.data) {

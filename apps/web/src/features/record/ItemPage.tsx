@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { useDocumentTitle } from "../../lib/document-title";
+import { APP_HOME } from "../auth/safe-next";
 import { NotFound } from "../../pages/NotFound";
 import { useWorkspace } from "../shell/workspace-context";
 import { fetchStream, type StreamFilter } from "../../api/record";
@@ -36,7 +37,7 @@ import { SummaryEditor } from "./SummaryEditor";
 
 export function ItemPage() {
   const number = parseItemNumber(useParams().number);
-  if (number === null) return <NotFound />;
+  if (number === null) return <NotFound home={APP_HOME} />;
   return <ItemScreen number={number} />;
 }
 
@@ -93,7 +94,8 @@ function ItemScreen({ number }: { number: number }) {
   if (record.isPending) return showSkeleton ? <ItemSkeleton /> : <div className="item-page" />;
   if (record.isError) {
     // The API answers 404 for an item that does not exist and for a workspace of someone else.
-    if (record.error instanceof ApiError && record.error.status === 404) return <NotFound />;
+    if (record.error instanceof ApiError && record.error.status === 404)
+      return <NotFound home={APP_HOME} />;
     return <ConnectionLost text="We could not load this item." onRetry={() => record.refetch()} />;
   }
 

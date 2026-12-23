@@ -33,9 +33,9 @@ const page = (items: ReturnType<typeof makeRow>[], next_cursor: string | null = 
   json(200, { items, next_cursor });
 
 describe("workspace routing", () => {
-  it("sends / to the first workspace", async () => {
+  it("sends /w to the first workspace", async () => {
     app({ [itemsPath("w1", "active")]: () => page([]) });
-    const { router } = renderApp("/");
+    const { router } = renderApp("/w");
 
     await screen.findByRole("heading", { name: "Active work" });
     expect(router.state.location.pathname).toBe("/w/w1");

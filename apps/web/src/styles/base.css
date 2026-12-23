@@ -29,7 +29,8 @@ a {
   color: var(--tl-ink-2);
 }
 
-a:hover {
+/* Not on .btn: a link that looks like a primary button would get light text on a light button. */
+a:where(:not(.btn)):hover {
   color: var(--tl-ink);
 }
 

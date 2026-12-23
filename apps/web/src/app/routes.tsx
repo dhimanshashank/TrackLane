@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { GuestOnly, RequireAuth } from "../features/auth/guards";
+import { APP_HOME } from "../features/auth/safe-next";
 import { SignInPage } from "../features/auth/SignInPage";
 import { SignUpPage } from "../features/auth/SignUpPage";
 import { WelcomePage } from "../features/auth/WelcomePage";
@@ -8,6 +9,7 @@ import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
 import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
@@ -24,10 +26,11 @@ export const routes: RouteObject[] = [
 
 function appRoutes(): RouteObject[] {
   return [
+    { path: "/", element: <HomePage /> },
     {
       element: <RequireAuth />,
       children: [
-        { path: "/", element: <WorkspaceRedirect /> },
+        { path: APP_HOME, element: <WorkspaceRedirect /> },
         { path: "/welcome", element: <WelcomePage /> },
         {
           path: "/w/:workspaceId",

@@ -11,7 +11,7 @@ import { AuthLayout } from "./AuthLayout";
 import { Banner } from "./Banner";
 import { Field } from "./Field";
 import { focusField } from "./focus-field";
-import { safeNext } from "./safe-next";
+import { APP_HOME, safeNext } from "./safe-next";
 import { WELCOME_KEY } from "./session";
 
 // Step 2 of sign-up. The workspace already exists, with a name and a key from the first name.
@@ -21,9 +21,9 @@ export function WelcomePage() {
   const workspaces = useWorkspaces();
   const first = workspaces.data?.[0];
 
-  if (client.getQueryData(WELCOME_KEY) !== true) return <Navigate to="/" replace />;
+  if (client.getQueryData(WELCOME_KEY) !== true) return <Navigate to={APP_HOME} replace />;
   if (workspaces.isPending) return <Message>Loading</Message>;
-  if (!first) return <Navigate to="/" replace />;
+  if (!first) return <Navigate to={APP_HOME} replace />;
 
   return <WorkspaceStep workspace={first} />;
 }
@@ -46,7 +46,7 @@ function WorkspaceStep({
   function finish() {
     client.removeQueries({ queryKey: WELCOME_KEY, exact: true });
     const next = safeNext(params.get("next"));
-    void navigate(next === "/" ? `/w/${workspace.id}` : next, { replace: true });
+    void navigate(next === APP_HOME ? `/w/${workspace.id}` : next, { replace: true });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

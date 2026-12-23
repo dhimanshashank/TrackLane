@@ -3,7 +3,7 @@ import { ConnectionLost } from "../../components/ConnectionLost";
 import { Message } from "../../components/Message";
 import { useWorkspaces } from "./queries";
 
-// The route "/": the app lives under /w/:workspaceId, so go to the first workspace.
+// The route /w (APP_HOME): the app lives under /w/:workspaceId, so go to the first workspace.
 export function WorkspaceRedirect() {
   const workspaces = useWorkspaces();
 

@@ -1,8 +1,23 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { loadEnv, type Plugin } from "vite";
+
+// The address of the live site, for the link preview tags in index.html. The production build sets
+// SITE_URL=https://… (no slash at the end). Without it the addresses are relative, which is enough
+// for development but gives no preview image on other sites.
+function siteUrl(): Plugin {
+  let url = "";
+  return {
+    name: "tracklane-site-url",
+    configResolved(config) {
+      url = (loadEnv(config.mode, config.root, "SITE_").SITE_URL ?? "").replace(/\/+$/, "");
+    },
+    transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%SITE_URL%", url) },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), siteUrl()],
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
