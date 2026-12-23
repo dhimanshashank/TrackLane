@@ -5,20 +5,34 @@ import { ConnectionLost } from "../../components/ConnectionLost";
 import { useDocumentTitle } from "../../lib/document-title";
 import { NotFound } from "../../pages/NotFound";
 import { useWorkspace } from "../shell/workspace-context";
-import { fetchStream } from "../../api/record";
+import { fetchStream, type StreamFilter } from "../../api/record";
 import { Composer } from "./Composer";
 import { Feed } from "./Feed";
 import { GitPanel } from "./GitPanel";
 import { writeErrorText } from "./errors";
-import { isOpen, latestRound, openRound, parseItemNumber, selectRound } from "./helpers";
+import {
+  isOpen,
+  latestRound,
+  openRound,
+  parseItemNumber,
+  parseStreamFilter,
+  selectRound,
+  unfinishedStages,
+} from "./helpers";
 import { ItemHeader } from "./ItemHeader";
 import { useRecord, useUpdateItem } from "./queries";
 import { buildPacket } from "./packet";
 import { RoundsPipe } from "./RoundsPipe";
 import { StagesPanel } from "./StagesPanel";
 import { StartRoundPanel } from "./StartRoundPanel";
+import { useDraft } from "../../lib/drafts";
 import { usePins } from "../../lib/pins";
+import { useDelayed } from "../../lib/use-delayed";
+import { Briefing } from "./Briefing";
+import { DonePanel } from "./DonePanel";
+import { McpPanel } from "./McpPanel";
 import { StatusMenu } from "./StatusMenu";
+import { SummaryEditor } from "./SummaryEditor";
 
 export function ItemPage() {
   const number = parseItemNumber(useParams().number);
@@ -33,13 +47,31 @@ function ItemScreen({ number }: { number: number }) {
   const [params, setParams] = useSearchParams();
   const [starting, setStarting] = useState(false);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const [confirmingDone, setConfirmingDone] = useState(false);
+  const [tab, setTab] = useState<"stages" | "mcp">("stages");
+  // The newest copy function, for the keyboard shortcut below (it is made after the early returns).
+  const copyRef = useRef<() => void>(() => {});
   const copyTimer = useRef<number | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const pins = usePins(workspace.id);
+  const draft = useDraft(workspace.id, number);
+  const showSkeleton = useDelayed(record.isPending);
   const { refresh } = pins;
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  // Cmd or Ctrl and Shift and C copies the packet, like the button.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        copyRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // A pin keeps the title and the round type of the day it was made. A visit renews them.
   const recordData = record.data;
@@ -57,7 +89,8 @@ function ItemScreen({ number }: { number: number }) {
     record.data ? `${workspace.key_prefix}-${number} ${record.data.item.title}` : undefined,
   );
 
-  if (record.isPending) return <ItemSkeleton />;
+  // The skeleton waits 200 ms (see useDelayed). Before that the page is only empty.
+  if (record.isPending) return showSkeleton ? <ItemSkeleton /> : <div className="item-page" />;
   if (record.isError) {
     // The API answers 404 for an item that does not exist and for a workspace of someone else.
     if (record.error instanceof ApiError && record.error.status === 404) return <NotFound />;
@@ -90,8 +123,19 @@ function ItemScreen({ number }: { number: number }) {
     copyTimer.current = window.setTimeout(() => setCopy("idle"), 2000);
   };
 
+  copyRef.current = () => void copyPacket();
+
+  const show = parseStreamFilter(params.get("show"));
+  const setShow = (filter: StreamFilter) => {
+    const next = new URLSearchParams(params);
+    if (filter === "all") next.delete("show");
+    else next.set("show", filter);
+    setParams(next, { replace: true });
+  };
+
   const selectRoundAt = (position: number) => {
     // The newest round is the default, so it needs no ?round= in the address.
+    // The filter belongs to a round, so it goes too.
     setParams(position === last.position ? {} : { round: String(position) }, { replace: true });
   };
 
@@ -103,7 +147,11 @@ function ItemScreen({ number }: { number: number }) {
           status={item.status}
           openRound={open?.position}
           pending={update.isPending}
-          onChange={(status) => update.mutate({ status })}
+          onChange={(status) => {
+            // Done closes the round, and the API does not undo it: ask first.
+            if (status === "done") setConfirmingDone(true);
+            else update.mutate({ status });
+          }}
         />
         <span className="item-actions">
           <button
@@ -153,6 +201,19 @@ function ItemScreen({ number }: { number: number }) {
       </div>
       {update.isError && <p role="alert">{writeErrorText(update.error)}</p>}
 
+      {confirmingDone && (
+        <DonePanel
+          itemKey={key}
+          openRound={open?.position}
+          unfinished={open ? unfinishedStages(open).length : 0}
+          pending={update.isPending}
+          onCancel={() => setConfirmingDone(false)}
+          onConfirm={() =>
+            update.mutate({ status: "done" }, { onSuccess: () => setConfirmingDone(false) })
+          }
+        />
+      )}
+
       <div className="item-layout">
         <main className="item-main">
           <ItemHeader
@@ -181,17 +242,28 @@ function ItemScreen({ number }: { number: number }) {
 
           <RoundsPipe rounds={rounds} selected={selected} onSelect={selectRoundAt} />
 
-          <section className="brief" aria-label={`Round ${selected.position} summary`}>
-            <h2 className="k3">{isOpen(selected) ? "Now" : `Round ${selected.position}`}</h2>
-            <p>{selected.summary ?? "No summary for this round yet."}</p>
-          </section>
-
-          <Feed
-            key={selected.id}
+          {/* Each key has its own prefix: the same key on two siblings makes React draw both twice. */}
+          <SummaryEditor
+            key={`summary-${selected.id}`}
             workspaceId={workspace.id}
             number={number}
-            position={selected.position}
+            round={selected}
+          />
+          <Briefing round={selected} onShow={setShow} />
+
+          <Feed
+            key={`feed-${selected.id}`}
+            workspaceId={workspace.id}
+            number={number}
+            round={selected}
+            filter={show}
+            onFilter={setShow}
             stageNames={stageNames}
+            canWrite={isOpen(selected)}
+            onAsk={(kind) => {
+              draft.setKind(kind);
+              document.getElementById("composer-text")?.focus();
+            }}
           />
 
           <Composer
@@ -202,17 +274,50 @@ function ItemScreen({ number }: { number: number }) {
             nextPosition={last.position + 1}
             onGoToRound={selectRoundAt}
             onStartRound={() => setStarting(true)}
+            draft={draft}
           />
         </main>
 
         <aside className="item-inspector" aria-label="Round details">
-          <StagesPanel
-            key={selected.id}
-            workspaceId={workspace.id}
-            number={number}
-            round={selected}
-          />
-          <GitPanel item={item} round={selected} />
+          <div className="inspector-tabs" role="tablist" aria-label="Inspector">
+            {(
+              [
+                ["stages", "Stages & Git"],
+                ["mcp", "MCP context"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === "stages" ? (
+            <>
+              <StagesPanel
+                key={`stages-${selected.id}`}
+                workspaceId={workspace.id}
+                number={number}
+                round={selected}
+              />
+              <GitPanel item={item} round={selected} />
+            </>
+          ) : (
+            <McpPanel
+              workspaceId={workspace.id}
+              number={number}
+              itemKey={key}
+              item={item}
+              round={selected}
+              copy={copy}
+              onCopy={() => void copyPacket()}
+            />
+          )}
         </aside>
       </div>
     </div>

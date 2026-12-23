@@ -4,7 +4,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { Message } from "../../components/Message";
 import { safeNext } from "./safe-next";
-import { SESSION_ENDED_KEY, SESSION_KEY, useSession } from "./session";
+import { SESSION_ENDED_KEY, SESSION_KEY, WELCOME_KEY, useSession } from "./session";
 
 // Layout route: everything inside needs a signed-in person.
 export function RequireAuth() {
@@ -52,7 +52,15 @@ export function GuestOnly() {
   }, [signedOut, client]);
 
   if (session.isPending) return <Message>Loading</Message>;
-  if (session.data) return <Navigate to={safeNext(params.get("next"))} replace />;
+  if (session.data) {
+    // A new account sees the workspace step once, and carries ?next on to it.
+    if (client.getQueryData(WELCOME_KEY) === true) {
+      const next = params.get("next");
+      const search = next ? `?next=${encodeURIComponent(next)}` : "";
+      return <Navigate to={{ pathname: "/welcome", search }} replace />;
+    }
+    return <Navigate to={safeNext(params.get("next"))} replace />;
+  }
 
   return <Outlet />;
 }

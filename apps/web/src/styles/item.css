@@ -576,3 +576,221 @@
   font-size: 12px;
   line-height: 16px;
 }
+
+/* Briefing strip, summary editor, confirm panel, git reference form, inspector tabs */
+
+.brief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.briefing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.brief-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--tl-border);
+  border-left: 2px solid var(--tl-imp);
+  border-radius: var(--tl-radius-control);
+  background: var(--tl-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.brief-cell[data-tone="blocker"] {
+  border-left-color: var(--tl-bug);
+}
+
+.brief-cell[data-empty="true"] {
+  border-left-color: var(--tl-border);
+  color: var(--tl-ink-3);
+}
+
+.brief-cell:hover {
+  background: var(--tl-hover);
+}
+
+.brief-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--tl-ink-2);
+}
+
+.brief-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.feed-count {
+  margin-left: 6px;
+}
+
+.kind-key {
+  margin-right: 6px;
+}
+
+.composer-kinds {
+  flex-wrap: wrap;
+}
+
+.composer-plus {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.gitref-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-control);
+  background: var(--tl-surface);
+}
+
+.gitref-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.gitref-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.confirm-panel {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--tl-border-strong);
+  border-radius: var(--tl-radius-card);
+  background: var(--tl-surface);
+  animation: rise 200ms var(--tl-ease-out);
+}
+
+.confirm-panel h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirm-panel p {
+  margin: 0 0 12px;
+}
+
+.inspector-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 2px;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-control);
+}
+
+.inspector-tabs button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--tl-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.inspector-tabs button[aria-selected="true"] {
+  background: var(--tl-hover);
+  color: var(--tl-ink);
+}
+
+.lineage {
+  margin-left: auto;
+  padding-right: 8px;
+}
+
+.packet {
+  max-height: 360px;
+  margin: 0 12px 12px;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-control);
+  background: var(--tl-bg);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.packet-key {
+  margin-left: 8px;
+}
+
+@media (max-width: 640px) {
+  .briefing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* An empty round asks four questions. A lost connection keeps the text. */
+
+.asks ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asks p {
+  margin: 0;
+}
+
+.ask {
+  display: grid;
+  grid-template-columns: 16px 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  border-top: 1px solid var(--tl-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask:hover {
+  background: var(--tl-hover);
+}
+
+.kept {
+  padding: 8px 0 8px 12px;
+  border-left: 2px solid var(--tl-req);
+}
+
+.kept p {
+  margin: 0 0 4px;
+}
+
+/* Seven filters do not fit in one row on a phone. */
+.feed-filters {
+  flex-wrap: wrap;
+}

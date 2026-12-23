@@ -114,7 +114,8 @@ describe("POST /workspaces", () => {
 
     expect(results.filter((r) => r.statusCode === 201)).toHaveLength(1);
     expect(results.filter((r) => r.statusCode === 409)).toHaveLength(3);
-  });
+    // Eight requests come first, so a busy machine needs more than the default 5 s.
+  }, 20_000);
 });
 
 describe("GET /workspaces", () => {

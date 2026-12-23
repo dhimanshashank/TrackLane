@@ -9,6 +9,9 @@ export const SESSION_KEY = ["session"] as const;
 // in GuestOnly keeps it. A new sign-in or sign-up removes it.
 export const SESSION_ENDED_KEY = ["session", "ended-by-user"] as const;
 
+// Set by a successful sign-up, until the person has seen the workspace step (/welcome).
+export const WELCOME_KEY = ["session", "just-signed-up"] as const;
+
 export function useSession() {
   return useQuery({
     queryKey: SESSION_KEY,
@@ -35,6 +38,7 @@ export function useSignup() {
     mutationFn: signup,
     onSuccess: (user) => {
       client.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });
+      client.setQueryData(WELCOME_KEY, true);
       client.setQueryData(SESSION_KEY, user);
     },
   });

@@ -4,19 +4,21 @@ import {
   fetchCounts,
   fetchItems,
   type CreateItemInput,
+  type IterationType,
   type ListFilter,
 } from "../../api/work-items";
 
 // Keys form a tree: invalidating ["workspace", id] refreshes everything of one workspace.
 // "workspace" (singular) cannot clash with the ["workspaces"] list.
-export const itemsKey = (workspaceId: string, filter: ListFilter) =>
-  ["workspace", workspaceId, "items", filter] as const;
+export const itemsKey = (workspaceId: string, filter: ListFilter, type?: IterationType) =>
+  ["workspace", workspaceId, "items", filter, type ?? "any"] as const;
 export const countsKey = (workspaceId: string) => ["workspace", workspaceId, "counts"] as const;
 
-export function useItems(workspaceId: string, filter: ListFilter) {
+export function useItems(workspaceId: string, filter: ListFilter, type?: IterationType) {
   return useInfiniteQuery({
-    queryKey: itemsKey(workspaceId, filter),
-    queryFn: ({ pageParam, signal }) => fetchItems(workspaceId, filter, pageParam, signal),
+    queryKey: itemsKey(workspaceId, filter, type),
+    queryFn: ({ pageParam, signal }) =>
+      fetchItems(workspaceId, filter, pageParam, signal, undefined, type),
     initialPageParam: undefined as string | undefined,
     // undefined (not null) tells TanStack Query that there is no next page.
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,

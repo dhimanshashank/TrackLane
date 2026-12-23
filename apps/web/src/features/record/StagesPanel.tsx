@@ -61,15 +61,24 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
                   className="stage"
                   data-state={stage.status}
                   disabled={!open || update.isPending}
-                  aria-label={
-                    open
-                      ? `${stage.name}, ${STAGE_LABEL[stage.status]}. Change to ${STAGE_LABEL[next]}`
-                      : `${stage.name}, ${STAGE_LABEL[stage.status]}`
-                  }
+                  aria-label={[
+                    `${stage.name}, ${STAGE_LABEL[stage.status]}`,
+                    stage.carried_from_round !== null
+                      ? `carried from round ${stage.carried_from_round}`
+                      : null,
+                    open ? `Change to ${STAGE_LABEL[next]}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(". ")}
                   onClick={() => update.mutate({ stageId: stage.id, status: next })}
                 >
                   <span className="stage-box" aria-hidden="true" />
                   <span className="stage-name">{stage.name}</span>
+                  {stage.carried_from_round !== null && (
+                    <span className="lineage tl-mono k3" aria-hidden="true">
+                      ↩R{stage.carried_from_round}
+                    </span>
+                  )}
                   <span className="stage-state k3">{STAGE_LABEL[stage.status]}</span>
                 </button>
               </li>

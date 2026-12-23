@@ -225,7 +225,7 @@ describe("item screen: reading", () => {
     renderApp("/w/w1/items/14");
     const user = userEvent.setup();
 
-    await screen.findByText("Nothing recorded in this round yet.");
+    await screen.findByText(/Nothing is written in this round yet/);
     await user.click(screen.getByRole("button", { name: "Git" }));
     await screen.findByText("No Git events in this round.");
     expect(calls.some((c) => c.path.includes("/iterations/2/stream?filter=git"))).toBe(true);
@@ -602,7 +602,12 @@ describe("item screen: rounds and status", () => {
     );
     state.record = makeRecord(14, twoRounds().iterations, { status: "done" });
     await user.click(screen.getByRole("menuitemradio", { name: /^Done/ }));
-    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "done" });
+    // Done closes the round, so it asks first.
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Close the round and finish" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "done" }),
+    );
 
     await user.click(await screen.findByRole("button", { name: "Status: Done. Change status" }));
     await user.click(screen.getByRole("menuitemradio", { name: /^In progress/ }));

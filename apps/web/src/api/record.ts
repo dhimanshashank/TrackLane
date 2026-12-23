@@ -11,6 +11,8 @@ export type RoundStage = {
   name: string;
   status: StageStatus;
   completed_at: string | null;
+  // The round this stage was carried over from. null for a stage made in its own round.
+  carried_from_round: number | null;
 };
 
 export type GitRef = {
@@ -24,6 +26,16 @@ export type GitRef = {
   created_at: string;
 };
 
+// The newest decision or blocker of a round, for the briefing strip.
+export type KeyEntry = {
+  id: string;
+  author_type: string;
+  created_at: string;
+  excerpt: string;
+};
+
+export type EntryCounts = Record<EntryKind, number> & { agent: number };
+
 // A "round" in the screens is an "iteration" in the API.
 export type Round = {
   id: string;
@@ -33,6 +45,9 @@ export type Round = {
   started_at: string;
   closed_at: string | null;
   entry_count: number;
+  entry_counts: EntryCounts;
+  latest_decision: KeyEntry | null;
+  latest_blocker: KeyEntry | null;
   stages: RoundStage[];
   git_refs: GitRef[];
 };
@@ -54,7 +69,7 @@ export type RecordItem = {
 
 export type ItemRecord = { item: RecordItem; iterations: Round[] };
 
-export type StreamFilter = "all" | "log" | "git" | "events";
+export type StreamFilter = "all" | "log" | "key" | "notes" | "agent" | "git" | "events";
 
 export type StreamEntry = {
   id: string;
@@ -156,5 +171,29 @@ export function patchEntry(
   return api<unknown>(`${itemPath(workspaceId, number)}/entries/${entryId}`, {
     method: "PATCH",
     body: patch,
+  });
+}
+
+export function patchRoundSummary(
+  workspaceId: string,
+  number: number,
+  position: number,
+  summary: string | null,
+) {
+  return api<unknown>(`${itemPath(workspaceId, number)}/iterations/${position}`, {
+    method: "PATCH",
+    body: { summary },
+  });
+}
+
+// A reference only: a commit SHA or a merge request number. Never the code itself.
+export type NewGitRef =
+  | { kind: "commit"; repo: string; ref: string; title?: string }
+  | { kind: "merge_request"; repo: string; ref: string; title?: string };
+
+export function postGitRef(workspaceId: string, number: number, gitRef: NewGitRef) {
+  return api<unknown>(`${itemPath(workspaceId, number)}/git-refs`, {
+    method: "POST",
+    body: gitRef,
   });
 }
