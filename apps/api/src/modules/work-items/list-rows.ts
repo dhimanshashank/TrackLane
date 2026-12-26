@@ -1,6 +1,14 @@
 import type { Database } from "@tracklane/db";
 import * as rowRepo from "./list-rows.repository";
 
+// "Next" is what the person can work on: a started stage, then a new one, and a blocked one only
+// when nothing else is left. The stages come in order of position. The web app has the same rule
+// (nextStage in helpers.ts).
+function nextStage<T extends { status: string }>(stages: T[]) {
+  const find = (status: string) => stages.find((stage) => stage.status === status);
+  return find("in_progress") ?? find("pending") ?? find("blocked");
+}
+
 // Adds what a list row shows beside the item itself (U10, U13).
 export async function addRowDetails<T extends { id: string }>(db: Database, items: T[]) {
   if (items.length === 0) return [];
@@ -28,8 +36,7 @@ export async function addRowDetails<T extends { id: string }>(db: Database, item
   return items.map((item) => {
     const iteration = iterationByItem.get(item.id);
     const itsStages = (iteration && stagesByIteration.get(iteration.id)) || [];
-    // "Next" is the first unfinished stage by position (U13).
-    const next = itsStages.find((stage) => stage.status !== "done");
+    const next = nextStage(itsStages);
     const branch = iteration && branchByIteration.get(iteration.id);
     const entry = entryByItem.get(item.id);
 

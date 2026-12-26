@@ -40,7 +40,7 @@ describe("POST /demo/sandbox", () => {
       const token = tokenOf(res);
       const items = await on.send("GET", `/workspaces/${res.json().workspace.id}/items`, token);
       expect(items.json().items.length).toBeGreaterThan(3);
-      expect((await on.send("GET", "/auth/me", token)).statusCode).toBe(200);
+      expect((await on.send("GET", "/auth/me", token)).json().user).not.toBeNull();
     },
     SLOW,
   );
