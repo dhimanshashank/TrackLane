@@ -128,7 +128,7 @@ In the API, a request goes from the route (checks the input with Zod) to the ser
 | v0.3    | ClickUp and GitLab                |
 | v0.4    | Live updates                      |
 | v0.5    | Agents over MCP                   |
-| v1.0    | Teams                             |
+| v1.0    | AI summaries                      |
 
 ---
 

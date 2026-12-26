@@ -74,5 +74,5 @@ export const ROADMAP: { version: string; what: string; when?: string }[] = [
   { version: "v0.3", what: "ClickUp and GitLab" },
   { version: "v0.4", what: "Live updates" },
   { version: "v0.5", what: "Agents over MCP" },
-  { version: "v1.0", what: "Teams" },
+  { version: "v1.0", what: "AI summaries" },
 ];

@@ -196,7 +196,7 @@ function DetailsSection({ user }: { user: User }) {
           autoComplete="email"
           maxLength={254}
           value={email}
-          hint="You sign in with it. Nobody else sees it until teams arrive in v1.0."
+          hint="You sign in with it. Nobody else sees it until invites arrive in a later version."
           error={note("email")}
           onChange={(event) => touch(setEmail)(event.target.value)}
         />
@@ -561,7 +561,7 @@ function MembersSection({ user }: { user: User }) {
         })}
       </ul>
       <p className="k3 account-note">
-        Invites come with teams in v1.0. Owners manage the workspace. Members read and write items.
+        Invites come in a later version. Owners manage the workspace. Members read and write items.
       </p>
     </Section>
   );
