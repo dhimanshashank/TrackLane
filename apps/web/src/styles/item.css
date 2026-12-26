@@ -239,13 +239,6 @@
   font-size: 13px;
 }
 
-.feed-skeleton {
-  height: 40px;
-  margin-bottom: 8px;
-  background: var(--tl-surface);
-  border-radius: var(--tl-radius-control);
-}
-
 .composer,
 .panel {
   display: flex;

@@ -18,9 +18,10 @@ export function DemoStrip() {
         type="button"
         className="btn btn-secondary"
         disabled={logout.isPending}
+        data-busy={logout.isPending || undefined}
         onClick={() => logout.mutate({ then: "signup" })}
       >
-        Create your own account
+        {logout.isPending ? "Leaving the demo" : "Create your own account"}
       </button>
     </div>
   );

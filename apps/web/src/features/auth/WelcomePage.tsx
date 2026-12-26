@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Message } from "../../components/Message";
+import { BootScreen } from "../../components/BootScreen";
 import { useDocumentTitle } from "../../lib/document-title";
 import { errorField, saveErrorText } from "../account/errors";
 import { useUpdateWorkspace } from "../account/queries";
@@ -22,7 +22,7 @@ export function WelcomePage() {
   const first = workspaces.data?.[0];
 
   if (client.getQueryData(WELCOME_KEY) !== true) return <Navigate to={APP_HOME} replace />;
-  if (workspaces.isPending) return <Message>Loading</Message>;
+  if (workspaces.isPending) return <BootScreen />;
   if (!first) return <Navigate to={APP_HOME} replace />;
 
   return <WorkspaceStep workspace={first} />;
@@ -118,7 +118,12 @@ function WorkspaceStep({
           <span className="tl-mono">{shown}-2</span> and so on.
         </p>
 
-        <button type="submit" className="btn btn-primary go" aria-disabled={update.isPending}>
+        <button
+          type="submit"
+          className="btn btn-primary go"
+          aria-disabled={update.isPending}
+          data-busy={update.isPending || undefined}
+        >
           {update.isPending ? "Opening" : "Save and open workspace"}
         </button>
         <button type="button" className="btn btn-secondary go keep" onClick={finish}>

@@ -191,7 +191,12 @@ export function Composer({
         ) : (
           <span className="k3">Cmd or Ctrl and Enter to log. 1 to 4 pick the kind.</span>
         )}
-        <button type="submit" className="btn btn-secondary" disabled={!trimmed || add.isPending}>
+        <button
+          type="submit"
+          className="btn btn-secondary"
+          disabled={!trimmed || add.isPending}
+          data-busy={add.isPending || undefined}
+        >
           {add.isPending ? "Logging" : "Log entry"}
         </button>
       </div>

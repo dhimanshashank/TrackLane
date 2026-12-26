@@ -1,6 +1,6 @@
 import { Outlet, useParams } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
-import { Message } from "../../components/Message";
+import { BootScreen } from "../../components/BootScreen";
 import { APP_HOME } from "../auth/safe-next";
 import { NotFound } from "../../pages/NotFound";
 import { AppShell } from "./AppShell";
@@ -12,7 +12,7 @@ export function WorkspaceLayout() {
   const { workspaceId } = useParams();
   const workspaces = useWorkspaces();
 
-  if (workspaces.isPending) return <Message>Loading</Message>;
+  if (workspaces.isPending) return <BootScreen />;
   if (workspaces.isError) {
     return (
       <ConnectionLost

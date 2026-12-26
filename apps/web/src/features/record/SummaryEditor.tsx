@@ -69,7 +69,12 @@ export function SummaryEditor({
           />
           {edit.isError && <p role="alert">{writeErrorText(edit.error)}</p>}
           <div className="panel-actions">
-            <button type="submit" className="btn btn-primary" disabled={edit.isPending}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={edit.isPending}
+              data-busy={edit.isPending || undefined}
+            >
               {edit.isPending ? "Saving" : "Save"}
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>

@@ -1,0 +1,97 @@
+/* The privacy page: one column of text. Every class starts with pv. */
+
+.pv {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 32px 64px;
+  color: var(--tl-ink-2);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.pv header {
+  display: flex;
+  align-items: center;
+  height: 64px;
+}
+
+.pv :is(h2, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.pv h1 {
+  margin: 40px 0 12px;
+  color: var(--tl-ink);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.032em;
+}
+
+.pv h2 {
+  margin-bottom: 12px;
+  color: var(--tl-ink);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.pv :is(p, dd, li) {
+  text-wrap: pretty;
+}
+
+.pv .pv-lede {
+  font-size: 17px;
+  line-height: 27px;
+}
+
+.pv section {
+  margin-top: 40px;
+}
+
+.pv section :is(p, ul) + :is(p, ul) {
+  margin-top: 12px;
+}
+
+.pv ul {
+  padding-left: 18px;
+}
+
+.pv dl > div {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--tl-border);
+}
+
+.pv dt {
+  color: var(--tl-ink);
+  font-weight: 500;
+}
+
+.pv code {
+  color: var(--tl-ink);
+  font: 400 13px/20px var(--tl-font-mono);
+}
+
+.pv .link {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .pv {
+    padding: 0 20px 48px;
+  }
+
+  .pv h1 {
+    margin-top: 24px;
+  }
+
+  .pv dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

@@ -133,7 +133,12 @@ export function NewWorkspaceDialog({ open, onClose }: Props) {
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" aria-disabled={create.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            aria-disabled={create.isPending}
+            data-busy={create.isPending || undefined}
+          >
             {create.isPending ? "Creating" : "Create workspace"}
           </button>
         </div>

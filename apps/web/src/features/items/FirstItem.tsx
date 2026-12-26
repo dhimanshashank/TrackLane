@@ -31,7 +31,7 @@ export function FirstItem({ workspace }: { workspace: Workspace }) {
     <section className="first-item" aria-label="Start your first item">
       <p className="k3">Round 1 opens here</p>
       <h2>Start {key}</h2>
-      <p className="k2">{key} is on record. Everything you write after it belongs to round 1.</p>
+      <p className="k2">Everything you write goes on record in round 1.</p>
       {feedback?.banner && <Banner title={feedback.banner.title}>{feedback.banner.text}</Banner>}
       <form onSubmit={submit} noValidate>
         <label htmlFor="first-item-title" className="k2">
@@ -52,7 +52,12 @@ export function FirstItem({ workspace }: { workspace: Workspace }) {
               if (create.isError) create.reset();
             }}
           />
-          <button type="submit" className="btn btn-primary" aria-disabled={create.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            aria-disabled={create.isPending}
+            data-busy={create.isPending || undefined}
+          >
             {create.isPending ? "Starting" : `Start ${key}`}
           </button>
         </div>

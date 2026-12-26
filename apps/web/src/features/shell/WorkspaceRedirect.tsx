@@ -1,5 +1,6 @@
 import { Navigate } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
+import { BootScreen } from "../../components/BootScreen";
 import { Message } from "../../components/Message";
 import { useWorkspaces } from "./queries";
 
@@ -7,7 +8,7 @@ import { useWorkspaces } from "./queries";
 export function WorkspaceRedirect() {
   const workspaces = useWorkspaces();
 
-  if (workspaces.isPending) return <Message>Loading</Message>;
+  if (workspaces.isPending) return <BootScreen />;
   if (workspaces.isError) {
     return (
       <ConnectionLost

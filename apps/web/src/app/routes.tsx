@@ -9,6 +9,7 @@ import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { PrivacyPage } from "../pages/PrivacyPage";
 import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
 import { ItemPage } from "../features/record/ItemPage";
@@ -27,6 +28,8 @@ export const routes: RouteObject[] = [
 function appRoutes(): RouteObject[] {
   return [
     { path: "/", element: <HomePage /> },
+    // For everybody, signed in or not.
+    { path: "/privacy", element: <PrivacyPage /> },
     {
       element: <RequireAuth />,
       children: [

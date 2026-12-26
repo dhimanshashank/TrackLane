@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
-import { Message } from "../../components/Message";
+import { BootScreen } from "../../components/BootScreen";
 import { APP_HOME, safeNext } from "./safe-next";
 import { SESSION_ENDED_KEY, SESSION_KEY, WELCOME_KEY, useSession } from "./session";
 
@@ -12,7 +12,7 @@ export function RequireAuth() {
   const client = useQueryClient();
   const location = useLocation();
 
-  if (session.isPending) return <Message>Loading</Message>;
+  if (session.isPending) return <BootScreen />;
 
   // A failed check (for example the API is down) is not the same as "signed out".
   // Sending the person to the sign-in page would be wrong and confusing.
@@ -59,7 +59,7 @@ export function GuestOnly() {
 
   useForgetLastPerson(session.data === null);
 
-  if (session.isPending) return <Message>Loading</Message>;
+  if (session.isPending) return <BootScreen />;
   if (session.data) {
     // A new account sees the workspace step once, and carries ?next on to it.
     if (client.getQueryData(WELCOME_KEY) === true) {

@@ -60,6 +60,9 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
                   type="button"
                   className="stage"
                   data-state={stage.status}
+                  data-busy={
+                    (update.isPending && update.variables?.stageId === stage.id) || undefined
+                  }
                   disabled={!open || update.isPending}
                   aria-label={[
                     `${stage.name}, ${STAGE_LABEL[stage.status]}`,
@@ -112,8 +115,13 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
                 if (add.isError) add.reset();
               }}
             />
-            <button type="submit" className="btn btn-secondary" disabled={add.isPending}>
-              Add
+            <button
+              type="submit"
+              className="btn btn-secondary"
+              disabled={add.isPending}
+              data-busy={add.isPending || undefined}
+            >
+              {add.isPending ? "Adding" : "Add"}
             </button>
             {(nameError || add.isError) && (
               <p role="alert" className="stage-add-error">

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import type { Workspace } from "../../api/auth";
 import { Icon } from "../../components/Icon";
+import { RefreshBar } from "../../components/RefreshBar";
 import { useSidebarSlim } from "../../lib/sidebar";
 import { NewItemDrawer } from "../items/NewItemDrawer";
 import { Palette } from "../palette/Palette";
@@ -64,6 +65,7 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
 
   return (
     <div className="shell" data-slim={slim}>
+      <RefreshBar />
       <Sidebar
         workspace={workspace}
         open={navOpen}

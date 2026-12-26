@@ -225,7 +225,12 @@ export function NewItemDrawer({ workspace, open, onClose }: Props) {
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={create.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={create.isPending}
+            data-busy={create.isPending || undefined}
+          >
             {create.isPending ? "Starting" : "Start work item"}
           </button>
         </footer>

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import type { Workspace } from "../../api/auth";
 import { fetchItems } from "../../api/work-items";
 import { useTheme } from "../../lib/theme";
+import { useDelayed } from "../../lib/use-delayed";
 import { tabPath } from "../items/helpers";
 import { filterRows, type PaletteRow } from "./filter-rows";
 
@@ -25,6 +26,7 @@ export function Palette({ workspace, open, onClose, onNew }: Props) {
     queryFn: ({ signal }) => fetchItems(workspace.id, "active", undefined, signal, 100),
     enabled: open,
   });
+  const loadingItems = useDelayed(items.isLoading);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -161,7 +163,14 @@ export function Palette({ workspace, open, onClose, onNew }: Props) {
             <span className="k3">{row.hint}</span>
           </li>
         ))}
-        {rows.length === 0 && <li className="palette-empty k3">Nothing matches “{query}”.</li>}
+        {loadingItems && (
+          <li className="palette-empty k3" role="presentation">
+            <span role="status">Loading your items</span>
+          </li>
+        )}
+        {rows.length === 0 && !items.isLoading && (
+          <li className="palette-empty k3">Nothing matches “{query}”.</li>
+        )}
       </ul>
     </dialog>
   );
