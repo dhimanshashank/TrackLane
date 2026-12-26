@@ -1,17 +1,18 @@
-import { Main } from "./Main";
+import { DeadEnd } from "./DeadEnd";
 
 // A failed check (for example the API is down) is not the same as "signed out" or "not found".
 // So the screen says what happened and lets the person try again.
 export function ConnectionLost({ text, onRetry }: { text: string; onRetry: () => void }) {
   return (
-    <Main className="boot">
-      <h1>Connection lost</h1>
-      <p>{text}</p>
-      <p>
-        <button type="button" className="btn btn-secondary" onClick={onRetry}>
+    <DeadEnd
+      title="Connection lost"
+      actions={
+        <button type="button" className="btn btn-primary" onClick={onRetry}>
           Retry
         </button>
-      </p>
-    </Main>
+      }
+    >
+      <p className="k2">{text}</p>
+    </DeadEnd>
   );
 }

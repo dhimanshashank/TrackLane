@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-const InsideMain = createContext(false);
+export const InsideMain = createContext(false);
 
 // A page has one <main>. "Page not found" and "Connection lost" can be the whole screen or a part
 // of the app shell, which already has a <main>. Inside another Main this draws a plain div.

@@ -47,6 +47,11 @@ describe("buildPacket", () => {
     expect(text).toContain("- merge_request: !432 open");
   });
 
+  it("marks a blocked stage", () => {
+    const stuck = { ...round, stages: [{ ...round.stages[0]!, status: "blocked" as const }] };
+    expect(buildPacket("DEMO-14", item, stuck, [])).toContain("- [!] Write test (Blocked)");
+  });
+
   it("lists the log oldest first, from a stream that is newest first", () => {
     const text = buildPacket("DEMO-14", item, round, [
       entry(3, "Third", "decision"),

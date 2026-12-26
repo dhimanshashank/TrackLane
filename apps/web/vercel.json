@@ -3,7 +3,8 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://tracklane-api.onrender.com/:path*" },
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/(.*)", "destination": "/app.html" }
+    { "source": "/(w|signin|signup|welcome)", "destination": "/app.html" },
+    { "source": "/w/(.*)", "destination": "/app.html" }
   ],
   "headers": [
     {

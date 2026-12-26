@@ -1,4 +1,4 @@
-import type { Database } from "@tracklane/db";
+import { sql, type Database } from "@tracklane/db";
 import * as authService from "../modules/auth/auth.service";
 import { signupSchema } from "../modules/auth/auth.schemas";
 import * as entryService from "../modules/entries/entries.service";
@@ -253,12 +253,25 @@ export async function seedDemo(
       why: "QA reports a 0-byte file when a report has no rows.",
       branch: { repo: REPO_API, ref: "fix/pdf-empty-report" },
     });
-    return {
+    const stages = {
       verify: round.stages[0]!,
       reproduce: await addStage(pdf.number, "Reproduce it"),
       guard: await addStage(pdf.number, "Guard in ReportService"),
       test: await addStage(pdf.number, "Regression test"),
     };
+    // A carried stage comes first, but here it is the last step of the work. The API cannot reorder
+    // stages yet. Two steps, because two stages may not have the same position in between.
+    await db
+      .updateTable("stages")
+      .set({ position: sql`position + 100` })
+      .where("iteration_id", "=", round.id)
+      .execute();
+    await db
+      .updateTable("stages")
+      .set({ position: sql`case when id = ${stages.verify.id} then 4 else position - 101 end` })
+      .where("iteration_id", "=", round.id)
+      .execute();
+    return stages;
   });
   await ago(3, "08:45", async () => {
     await setStage(pdf.number, pdfBug.reproduce, "done");

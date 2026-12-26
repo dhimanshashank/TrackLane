@@ -15,7 +15,7 @@ export function buildPacket(key: string, item: RecordItem, round: Round, log: St
   if (round.stages.length > 0) {
     lines.push("", "### Stages");
     for (const stage of round.stages) {
-      const box = stage.status === "done" ? "[x]" : "[ ]";
+      const box = { done: "[x]", blocked: "[!]", in_progress: "[ ]", pending: "[ ]" }[stage.status];
       lines.push(`- ${box} ${stage.name} (${STAGE_LABEL[stage.status]})`);
     }
   }

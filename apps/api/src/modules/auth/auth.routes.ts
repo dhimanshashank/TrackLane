@@ -52,7 +52,8 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
-  app.get("/me", { preHandler: requireUser }, async (request) => {
+  // The question "who am I?" has an answer for a visitor too, so this is not a 401.
+  app.get("/me", async (request) => {
     return { user: request.user };
   });
 

@@ -40,6 +40,21 @@ describe("GET /items row details (U10, U13)", () => {
     });
   });
 
+  it("takes a started stage as next, then a new one, and a blocked one last", async () => {
+    const { token, itemsUrl, itemUrl, stageIds } = await newUserWithItem();
+    const set = (index: number, status: string) =>
+      send("PATCH", `${itemUrl}/stages/${stageIds[index]}`, token, { status });
+    const next = async () => (await listRows(itemsUrl, token))[0]!.next_stage?.status;
+
+    await set(0, "blocked");
+    expect(await next()).toBe("pending");
+    await set(2, "in_progress");
+    expect(await next()).toBe("in_progress");
+    await set(1, "done");
+    await set(2, "done");
+    expect(await next()).toBe("blocked");
+  });
+
   it("uses the latest iteration only", async () => {
     const { token, itemsUrl, itemUrl } = await newUserWithItem();
     await send("POST", `${itemUrl}/iterations`, token, {

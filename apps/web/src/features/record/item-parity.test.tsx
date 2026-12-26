@@ -328,6 +328,57 @@ describe("Mark done asks first", () => {
 });
 
 describe("composer", () => {
+  const field = () => screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Write an entry" });
+
+  it("is one row until it gets the focus, and then stays open", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const box = await field();
+    const user = userEvent.setup();
+    expect(box.rows).toBe(1);
+    expect(box.closest("[data-compact]")).toBeTruthy();
+
+    await user.click(box);
+    expect(box.rows).toBe(3);
+    await user.click(document.body);
+    expect(box.rows).toBe(3);
+    expect(box.closest("[data-compact]")).toBeNull();
+  });
+
+  it("opens with L, and with 1 to 4 for a kind, from anywhere on the page", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    const box = await field();
+    const user = userEvent.setup();
+
+    await user.keyboard("{Control>}l{/Control}");
+    expect(document.activeElement).not.toBe(box);
+
+    await user.keyboard("l");
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe("");
+
+    box.blur();
+    await user.keyboard("3");
+    expect(document.activeElement).toBe(box);
+    expect(screen.getByRole("button", { name: /Blocker/, pressed: true })).toBeTruthy();
+    expect(box.value).toBe("");
+  });
+
+  it("leaves the keys alone in another field", async () => {
+    setup(twoRounds());
+    renderApp("/w/w1/items/14");
+    await field();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "+ Commit or MR" }));
+    const other = screen
+      .getAllByRole<HTMLInputElement>("textbox")
+      .find((el) => el.tagName === "INPUT")!;
+    await user.type(other, "l2");
+    expect(document.activeElement).toBe(other);
+    expect(other.value).toContain("l2");
+  });
+
   it("picks the kind with 1 to 4 while the box is empty", async () => {
     setup(twoRounds());
     renderApp("/w/w1/items/14");

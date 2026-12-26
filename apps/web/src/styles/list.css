@@ -218,7 +218,7 @@ a.item-row:hover {
   max-width: 560px;
 }
 
-.first-item-line {
+.empty-line {
   display: block;
   width: 396px;
   max-width: 100%;

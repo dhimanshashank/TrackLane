@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import type { Workspace } from "../../api/auth";
+import { EmptyLine } from "../../components/EmptyLine";
 import { Banner } from "../auth/Banner";
 import { toFormFeedback } from "../auth/feedback";
 import { useCreateItem } from "./queries";
@@ -29,17 +30,7 @@ export function FirstItem({ workspace }: { workspace: Workspace }) {
 
   return (
     <section className="first-item" aria-label="Start your first item">
-      {/* One round that starts, and the ones that may follow. */}
-      <svg className="first-item-line" viewBox="202 230 396 20" aria-hidden="true">
-        <circle cx="212" cy="240" r="8.5" />
-        <path d="M220.5 240H323M337 240h76M427 240h76M517 240h61" />
-        <g strokeDasharray="3 3">
-          <circle cx="330" cy="240" r="6.5" />
-          <circle cx="420" cy="240" r="6.5" />
-          <circle cx="510" cy="240" r="6.5" />
-          <rect x="579" y="231.5" width="17" height="17" rx="2.5" />
-        </g>
-      </svg>
+      <EmptyLine />
       <p className="k3">Round 1 opens here</p>
       <h2>Start {key}</h2>
       <p className="k2">Everything you write goes on record in round 1.</p>

@@ -236,7 +236,8 @@ describe("round type filter", () => {
     const { router } = renderApp("/w/w1?type=bug_fix");
     const user = userEvent.setup();
 
-    expect(await screen.findByText("Nothing matches these filters")).toBeTruthy();
+    const words = await screen.findByText("Nothing matches these filters");
+    expect(words.closest(".list-empty")?.querySelector("svg.empty-line")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
 
     await screen.findByText("Item 1", { selector: ".item-title" });

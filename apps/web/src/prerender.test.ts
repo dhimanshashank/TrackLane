@@ -25,7 +25,7 @@ describe("the pages for crawlers", () => {
     expect(listed.map((match) => match[1])).toEqual(pages.map((page) => page.path));
   });
 
-  it("have their own rule in vercel.json, before the one for the app", () => {
+  it("have their own rule in vercel.json", () => {
     const { rewrites } = JSON.parse(file("vercel.json")) as {
       rewrites: { source: string; destination: string }[];
     };
@@ -35,7 +35,8 @@ describe("the pages for crawlers", () => {
       expect(rewrites).toContainEqual({ source: page.path, destination: `/${page.file}` });
     }
     expect(sources[0]).toBe("/api/:path*");
-    expect(rewrites.at(-1)).toEqual({ source: "/(.*)", destination: "/app.html" });
+    // No rule for "every address": what is left over gets 404.html (see app/hosting.test.ts).
+    expect(sources).not.toContain("/(.*)");
   });
 });
 

@@ -284,16 +284,16 @@ describe("item screen: reading", () => {
     expect(items[0]?.textContent).toContain("Oldest");
   });
 
-  it("shows page not found for an item that does not exist", async () => {
+  it("says which item does not exist, for an item that does not exist", async () => {
     setup(twoRounds(), {}, { [recordPath("w1", 14)]: () => apiError(404, "WORK_ITEM_NOT_FOUND") });
     renderApp("/w/w1/items/14");
-    await screen.findByRole("heading", { name: "Page not found" });
+    await screen.findByRole("heading", { name: /^\w+-14 does not exist$/ });
   });
 
-  it("shows page not found, without a request, for a number that is not a number", async () => {
+  it("shows a dead end, without a request, for a number that is not a number", async () => {
     const { calls } = setup(twoRounds());
     renderApp("/w/w1/items/abc");
-    await screen.findByRole("heading", { name: "Page not found" });
+    await screen.findByRole("heading", { name: "This work item does not exist" });
     expect(calls.some((c) => c.path.includes("/items/abc"))).toBe(false);
   });
 
@@ -475,7 +475,7 @@ describe("item screen: entries", () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "Blocker" }));
-    await user.click(screen.getByRole("checkbox", { name: /Also mark “Stage 2” as blocked/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Also mark “Ship it” as blocked/ }));
     await user.type(screen.getByRole("textbox", { name: "Write an entry" }), "Waiting on design");
     await user.click(screen.getByRole("button", { name: "Log entry" }));
 
@@ -483,7 +483,7 @@ describe("item screen: entries", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
       kind: "blocker",
       body: "Waiting on design",
-      blocked_stage_id: "stage-2",
+      blocked_stage_id: "stage-3",
     });
   });
 

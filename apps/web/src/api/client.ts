@@ -52,10 +52,11 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     throw new ApiError(0, "NETWORK", "Cannot reach the server");
   }
 
+  // Text first: when the API is down, the proxy answers with an empty or non-JSON body.
+  // A 204 is read too: Chrome reports an answer that nobody reads as ERR_ABORTED.
+  const text = await res.text();
   if (res.status === 204) return undefined as T;
 
-  // Text first: when the API is down, the proxy answers with an empty or non-JSON body.
-  const text = await res.text();
   let data: unknown;
   let parsed = true;
   try {

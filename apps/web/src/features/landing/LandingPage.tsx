@@ -52,12 +52,22 @@ export function LandingPage({ user }: { user: User | null }) {
         className={`btn btn-primary ${className}`}
         disabled={demo.isPending}
         data-busy={(demo.isPending && clicked === place) || undefined}
+        aria-label={place === "top" && !demo.isPending ? "Open the live demo" : undefined}
         onClick={() => {
           setClicked(place);
           demo.mutate(undefined, { onSuccess: () => void navigate(APP_HOME) });
         }}
       >
-        {demo.isPending && clicked === place ? "Opening the demo" : "Open the live demo"}
+        {demo.isPending && clicked === place ? (
+          "Opening the demo"
+        ) : place === "top" ? (
+          <>
+            <span className="lp-long">Open the live demo</span>
+            <span className="lp-short">Live demo</span>
+          </>
+        ) : (
+          "Open the live demo"
+        )}
       </button>
     );
 

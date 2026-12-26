@@ -1,8 +1,10 @@
-// Runs after "vite build". It turns dist/index.html into three files:
+// Runs after "vite build". It turns dist/index.html into four files:
 //   index.html     "/", with the landing page already in it
 //   privacy.html   "/privacy", the same way
-//   app.html       every other address: the empty shell of the app, not for search engines
-// vercel.json sends each address to its file. Another server needs the same three rules.
+//   app.html       the addresses of the app: its empty shell, not for search engines
+//   404.html       every other address: the same shell, with the status 404
+// vercel.json sends each address to its file, and Vercel knows 404.html by its name. Another server
+// needs the same rules. app/hosting.test.ts checks that no address of the app is missing.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createServer, loadEnv } from "vite";
@@ -76,10 +78,9 @@ try {
   await vite.close();
 }
 
-await writeFile(
-  `${dist}app.html`,
-  swap(shell, "</head>", '<meta name="robots" content="noindex" />\n</head>'),
-);
+const appShell = swap(shell, "</head>", '<meta name="robots" content="noindex" />\n</head>');
+await writeFile(`${dist}app.html`, appShell);
+await writeFile(`${dist}404.html`, appShell);
 
 for (const file of ["robots.txt", "sitemap.xml", "llms.txt"]) {
   const text = await readFile(dist + file, "utf8");

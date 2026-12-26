@@ -41,11 +41,11 @@ describe("workspace routing", () => {
     expect(router.state.location.pathname).toBe("/w/w1");
   });
 
-  it("shows Page not found for a workspace that is not yours, and asks for no items", async () => {
+  it("shows a dead end for a workspace that is not yours, and asks for no items", async () => {
     const { calls } = app({});
     renderApp("/w/someone-elses");
 
-    await screen.findByRole("heading", { name: "Page not found" });
+    await screen.findByRole("heading", { name: "You cannot open this workspace" });
     expect(calls.some((call) => call.path.includes("/items"))).toBe(false);
   });
 

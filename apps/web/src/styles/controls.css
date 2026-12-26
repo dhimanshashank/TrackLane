@@ -138,11 +138,13 @@
 
 /* One arrow, ours. background-color everywhere else: the short form would remove it. */
 select.input {
+  -webkit-appearance: none;
   appearance: none;
-  padding-right: 30px;
+  height: 36px;
+  padding: 0 32px 0 12px;
   cursor: pointer;
   text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 4l3 3 3-3' fill='none' stroke='%238c8c92' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 12px center;
 }

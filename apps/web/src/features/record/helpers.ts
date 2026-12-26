@@ -49,10 +49,10 @@ export const STATUS_LABEL = {
 } as const satisfies Record<ItemStatus, string>;
 
 export const ENTRY_KIND = {
-  progress: { label: "Progress", tone: "ui", hint: "What changed?" },
-  decision: { label: "Decision", tone: "imp", hint: "What did you decide, and why?" },
-  blocker: { label: "Blocker", tone: "bug", hint: "What is in the way?" },
-  context: { label: "Context", tone: "init", hint: "What should the next person know?" },
+  progress: { label: "Progress", tone: "ui", hint: "What moved forward?" },
+  decision: { label: "Decision", tone: "imp", hint: "What did you choose, and why?" },
+  blocker: { label: "Blocker", tone: "bug", hint: "What is stopping you?" },
+  context: { label: "Context", tone: "init", hint: "What will you have forgotten in three weeks?" },
 } as const satisfies Record<EntryKind, { label: string; tone: string; hint: string }>;
 
 export const ENTRY_KINDS = Object.keys(ENTRY_KIND) as EntryKind[];
@@ -61,9 +61,11 @@ export function unfinishedStages(round: Round) {
   return round.stages.filter((stage) => stage.status !== "done");
 }
 
-// "Next" is the first unfinished stage by position, like the list says.
+// "Next" is what the person can work on: a started stage, then a new one, and a blocked one only
+// when nothing else is left. The list says the same (nextStage in list-rows.ts of the API).
 export function nextStage(round: Round) {
-  return unfinishedStages(round)[0];
+  const find = (status: StageStatus) => round.stages.find((stage) => stage.status === status);
+  return find("in_progress") ?? find("pending") ?? find("blocked");
 }
 
 const formatDay = (iso: string) =>
@@ -93,6 +95,33 @@ function statusWord(value: unknown, labels: Record<string, string>) {
 }
 
 // One plain sentence for an event that is not a log entry. stageNames: stage id -> name.
+// The stages of a new round are often added one after the other. One line says it all, so the
+// entries of a person stay in sight. Events come oldest first.
+export function joinStageEvents(events: StreamEvent[]) {
+  const lines: StreamEvent[][] = [];
+  for (const event of events) {
+    const line = lines.at(-1);
+    const last = line?.at(-1);
+    if (
+      last?.action === "stage.added" &&
+      event.action === "stage.added" &&
+      last.actor_user_id === event.actor_user_id &&
+      formatDay(last.created_at) === formatDay(event.created_at)
+    ) {
+      line!.push(event);
+    } else {
+      lines.push([event]);
+    }
+  }
+  return lines;
+}
+
+export function describeEvents(events: StreamEvent[], stageNames: ReadonlyMap<string, string>) {
+  if (events.length === 1) return describeEvent(events[0]!, stageNames);
+  const names = events.map((event) => text(fields(fields(event.payload).after).name) ?? "?");
+  return `Stages added: ${names.join(", ")}`;
+}
+
 export function describeEvent(event: StreamEvent, stageNames: ReadonlyMap<string, string>) {
   const payload = fields(event.payload);
   const before = fields(payload.before);

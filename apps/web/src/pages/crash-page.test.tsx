@@ -28,7 +28,7 @@ describe("CrashPage", () => {
 
     await screen.findByRole("heading", { name: "Something broke" });
     screen.getByRole("button", { name: "Reload the page" });
-    screen.getByRole("link", { name: "Back to the start" });
+    screen.getByRole("link", { name: "Go to the home page" });
     log.mockRestore();
   });
 

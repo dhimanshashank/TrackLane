@@ -179,6 +179,15 @@
   width: 19px;
 }
 
+/* The only round: the line comes out of nothing, so it fades in. */
+.pipe-round:only-child .pass-rail {
+  background: linear-gradient(90deg, transparent, var(--pass));
+}
+
+.pipe-round:only-child .pass-drop {
+  mask: linear-gradient(transparent, #000 18px);
+}
+
 .pass-drop {
   position: absolute;
   top: 0;
@@ -420,11 +429,102 @@
   font-size: 13px;
 }
 
-.composer,
+/* First one row, like the composer of the landing page. It opens when it gets the focus. */
+.composer {
+  display: grid;
+  grid-template: "kinds plus" auto "git git" auto "entry entry" auto / minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.composer-kinds {
+  grid-area: kinds;
+}
+
+.composer-plus {
+  grid-area: plus;
+  white-space: nowrap;
+}
+
+.composer > .gitref-form {
+  grid-area: git;
+}
+
+.composer-entry {
+  grid-area: entry;
+}
+
+.item-main {
+  container: record / inline-size;
+}
+
+.composer[data-compact] {
+  padding: 8px;
+}
+
+.composer[data-compact] .composer-entry {
+  flex-direction: row;
+}
+
+.composer[data-compact] .composer-text {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 7px 12px;
+  line-height: 20px;
+  resize: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The numbers and the button come with the open box. An empty entry cannot be logged anyway. */
+.composer[data-compact] :is(.kind-key, .composer-foot) {
+  display: none;
+}
+
+/* A phone: the four kinds, and under them the box beside the button. */
+@container record (max-width: 480px) {
+  .composer[data-compact] {
+    grid-template: "kinds kinds" auto "git git" auto "entry plus" auto / minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .composer[data-compact] .composer-kinds {
+    gap: 2px;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+}
+
+@container record (min-width: 720px) {
+  .composer[data-compact] {
+    grid-template: "kinds entry plus" auto / auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.composer:not([data-compact]) :is(.composer-text, .composer-foot > .k3) {
+  animation: composer-open 180ms var(--tl-ease-out);
+}
+
+@keyframes composer-open {
+  from {
+    max-height: 36px;
+    opacity: 0.4;
+  }
+  to {
+    max-height: 120px;
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.composer,
+.panel {
   padding: 12px;
   background: var(--tl-surface);
   border: 1px solid var(--tl-border-strong);
@@ -923,11 +1023,6 @@
   flex-wrap: wrap;
 }
 
-.composer-plus {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
 .gitref-form {
   display: flex;
   flex-direction: column;
@@ -1021,6 +1116,8 @@
   border: 1px solid var(--tl-border);
   border-radius: var(--tl-radius-control);
   background: var(--tl-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--tl-border-strong) transparent;
   font-size: 12px;
   line-height: 18px;
   white-space: pre-wrap;

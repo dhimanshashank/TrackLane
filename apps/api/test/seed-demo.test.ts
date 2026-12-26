@@ -43,6 +43,7 @@ describe("demo data", () => {
     expect(res.json().items[0]).toMatchObject({
       title: "Export reports as PDF",
       stage_progress: { done: 2, total: 4 },
+      next_stage: { name: "Regression test", status: "in_progress" },
       branch: { ref: "fix/pdf-empty-report" },
       last_entry: { kind: "progress" },
     });
@@ -70,7 +71,13 @@ describe("demo data", () => {
     expect(
       iterations.map((round: { closed_at: string | null }) => round.closed_at === null),
     ).toEqual([false, false, false, true]);
-    expect(iterations[3].stages[0]).toMatchObject({
+    expect(iterations[3].stages.map((stage: { name: string }) => stage.name)).toEqual([
+      "Reproduce it",
+      "Guard in ReportService",
+      "Regression test",
+      "Verify on staging",
+    ]);
+    expect(iterations[3].stages[3]).toMatchObject({
       name: "Verify on staging",
       status: "blocked",
       carried_from_round: 3,

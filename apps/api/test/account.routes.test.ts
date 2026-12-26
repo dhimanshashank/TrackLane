@@ -6,6 +6,8 @@ import { useTestApp } from "./helpers";
 const DOMAIN = "@account.example.test";
 const PASSWORD = "password123";
 const { app, send } = useTestApp(DOMAIN);
+// null when the session of this token is gone.
+const userOf = async (token: string) => (await send("GET", "/auth/me", token)).json().user;
 
 const tokenOf = (res: { cookies: { name: string; value: string }[] }) =>
   res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
@@ -155,8 +157,8 @@ describe("POST /auth/password", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ signed_out: 1 });
-    expect((await send("GET", "/auth/me", token)).statusCode).toBe(200);
-    expect((await send("GET", "/auth/me", other)).statusCode).toBe(401);
+    expect(await userOf(token)).not.toBeNull();
+    expect(await userOf(other)).toBeNull();
 
     const old = await app.inject({
       method: "POST",
@@ -176,7 +178,7 @@ describe("POST /auth/password", () => {
       new_password: "another-password",
     });
 
-    expect((await send("GET", "/auth/me", theirs.token)).statusCode).toBe(200);
+    expect(await userOf(theirs.token)).not.toBeNull();
   });
 });
 
@@ -202,9 +204,9 @@ describe("sessions", () => {
     const res = await send("DELETE", "/auth/sessions/others", token);
 
     expect(res.json()).toEqual({ signed_out: 2 });
-    expect((await send("GET", "/auth/me", token)).statusCode).toBe(200);
-    expect((await send("GET", "/auth/me", a)).statusCode).toBe(401);
-    expect((await send("GET", "/auth/me", b)).statusCode).toBe(401);
+    expect(await userOf(token)).not.toBeNull();
+    expect(await userOf(a)).toBeNull();
+    expect(await userOf(b)).toBeNull();
   });
 
   it("does not list or remove the sessions of another user", async () => {
@@ -213,6 +215,6 @@ describe("sessions", () => {
 
     expect((await send("GET", "/auth/sessions", mine.token)).json().sessions).toHaveLength(1);
     await send("DELETE", "/auth/sessions/others", mine.token);
-    expect((await send("GET", "/auth/me", theirs.token)).statusCode).toBe(200);
+    expect(await userOf(theirs.token)).not.toBeNull();
   });
 });

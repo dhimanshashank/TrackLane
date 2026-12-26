@@ -238,11 +238,11 @@ describe("POST /auth/logout", () => {
 
 // GET /auth/me
 describe("GET /auth/me", () => {
-  it("returns 401 UNAUTHENTICATED without a cookie", async () => {
+  it("says that nobody is signed in without a cookie", async () => {
     const res = await me();
 
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe("UNAUTHENTICATED");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ user: null });
   });
 
   it("returns the current user for a signup session", async () => {
@@ -269,7 +269,7 @@ describe("GET /auth/me", () => {
     expect(out.json().user.email).toBe(email);
   });
 
-  it("returns 401 after logout with the same token", async () => {
+  it("forgets the person after logout with the same token", async () => {
     const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Out" });
     const token = sessionCookie(res)!.value;
 
@@ -277,11 +277,11 @@ describe("GET /auth/me", () => {
     await logout(token);
     const out = await me(token);
 
-    expect(out.statusCode).toBe(401);
-    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+    expect(out.statusCode).toBe(200);
+    expect(out.json()).toEqual({ user: null });
   });
 
-  it("returns 401 for an expired session", async () => {
+  it("does not know an expired session", async () => {
     const res = await signup({ email: uniqueEmail(), password: PASSWORD, first_name: "Old" });
     const token = sessionCookie(res)!.value;
     const userId = res.json().user.id;
@@ -294,15 +294,15 @@ describe("GET /auth/me", () => {
 
     const out = await me(token);
 
-    expect(out.statusCode).toBe(401);
-    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+    expect(out.statusCode).toBe(200);
+    expect(out.json()).toEqual({ user: null });
   });
 
-  it("returns 401 (not 500) for a garbage cookie", async () => {
+  it("takes a garbage cookie as nobody (not 500)", async () => {
     const out = await me("not-a-real-token");
 
-    expect(out.statusCode).toBe(401);
-    expect(out.json().error.code).toBe("UNAUTHENTICATED");
+    expect(out.statusCode).toBe(200);
+    expect(out.json()).toEqual({ user: null });
   });
 });
 
@@ -391,8 +391,8 @@ describe("CSRF protection", () => {
       headers: { origin: EVIL_ORIGIN, "sec-fetch-site": "cross-site" },
     });
 
-    // 401, not 403: the CSRF hook let it through, and the auth guard is what rejected it.
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe("UNAUTHENTICATED");
+    // Not 403: the CSRF hook let it through. There is no cookie, so it is nobody.
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ user: null });
   });
 });
