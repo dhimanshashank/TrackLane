@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { Round } from "../../api/record";
 import { makeEvent, makeRound, makeStage } from "../../test/fixtures";
 import {
   describeEvent,
+  describeEvents,
+  joinStageEvents,
   nextStage,
   nextStageStatus,
   openRound,
@@ -64,16 +67,44 @@ describe("stages", () => {
     expect(nextStageStatus("blocked")).toBe("in_progress");
   });
 
-  it("takes the first stage that is not done as the next one", () => {
-    const round = makeRound(1, {
-      stages: [makeStage(1, { status: "done" }), makeStage(2, { status: "blocked" }), makeStage(3)],
-    });
-    expect(nextStage(round)?.id).toBe("stage-2");
+  it("takes a started stage as next, then a new one, and a blocked one last", () => {
+    const done = makeStage(1, { status: "done" });
+    const blocked = makeStage(2, { status: "blocked" });
+    const started = makeStage(4, { status: "in_progress" });
+    const next = (stages: Round["stages"]) => nextStage(makeRound(1, { stages }))?.id;
+
+    expect(next([done, blocked, makeStage(3), started])).toBe("stage-4");
+    expect(next([done, blocked, makeStage(3), makeStage(5)])).toBe("stage-3");
+    expect(next([done, blocked])).toBe("stage-2");
   });
 
   it("has no next stage when all are done", () => {
     const round = makeRound(1, { stages: [makeStage(1, { status: "done" })] });
     expect(nextStage(round)).toBeUndefined();
+  });
+});
+
+describe("joinStageEvents", () => {
+  const added = (id: number, name: string, created_at = "2026-11-16T09:00:00.000Z") =>
+    makeEvent(id, { action: "stage.added", payload: { after: { name } }, entry: null, created_at });
+
+  it("puts stages that were added one after the other on one line", () => {
+    const lines = joinStageEvents([
+      added(1, "Plan"),
+      added(2, "Build"),
+      makeEvent(3),
+      added(4, "Test"),
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([2, 1, 1]);
+    expect(describeEvents(lines[0]!, new Map())).toBe("Stages added: Plan, Build");
+    expect(describeEvents(lines[2]!, new Map())).toBe("Stage added: Test");
+  });
+
+  it("does not join two days, or two entries", () => {
+    expect(
+      joinStageEvents([added(1, "A"), added(2, "B", "2026-11-18T09:00:00.000Z")]),
+    ).toHaveLength(2);
+    expect(joinStageEvents([makeEvent(1), makeEvent(2)])).toHaveLength(2);
   });
 });
 

@@ -1,8 +1,7 @@
 import { Outlet, useParams } from "react-router";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { BootScreen } from "../../components/BootScreen";
-import { APP_HOME } from "../auth/safe-next";
-import { NotFound } from "../../pages/NotFound";
+import { WorkspaceNotFound } from "../../pages/NotFound";
 import { AppShell } from "./AppShell";
 import { useWorkspaces } from "./queries";
 
@@ -23,7 +22,7 @@ export function WorkspaceLayout() {
   }
 
   const workspace = workspaces.data.find((item) => item.id === workspaceId);
-  if (!workspace) return <NotFound home={APP_HOME} />;
+  if (!workspace) return <WorkspaceNotFound />;
 
   return (
     <AppShell workspace={workspace}>

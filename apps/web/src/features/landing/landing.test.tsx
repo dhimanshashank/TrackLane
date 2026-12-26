@@ -76,6 +76,7 @@ describe("the home address", () => {
     const { router, calls } = await signedInAs("ana@example.com");
     expect(router.state.location.pathname).toBe("/");
 
+    await screen.findAllByRole("link", { name: "Open your workspace" });
     // Nothing here may start a demo: it would replace this person's session.
     expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
@@ -90,7 +91,7 @@ describe("the home address", () => {
 
   it("offers a demo visitor the way back to the demo", async () => {
     await signedInAs(VISITOR.email);
-    expect(screen.getAllByRole("link", { name: "Return to the demo" })).toHaveLength(3);
+    expect(await screen.findAllByRole("link", { name: "Return to the demo" })).toHaveLength(3);
   });
 
   it("asks a signed-out person who opens /w to sign in, without a pointless ?next", async () => {
@@ -101,17 +102,40 @@ describe("the home address", () => {
   });
 
   it.each([
-    ["/nowhere", "/"],
-    ["/w/not-mine", "/w"],
-  ])("leads from the missing page %s back to %s", async (path, home) => {
+    ["/nowhere", "This page does not exist", "Go to the home page", "/"],
+    ["/w/not-mine", "You cannot open this workspace", "Open your workspace", "/w"],
+    ["/w/w1/nothing", "This page does not exist", "Go to active work", "/w/w1"],
+    ["/w/w1/items/abc", "This work item does not exist", "Go to active work", "/w/w1"],
+  ])("has a way on from the dead end %s", async (path, title, name, to) => {
     mockFetch({
       "GET /auth/me": () => json(200, { user: VISITOR }),
       "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
       ...shellMocks(),
     });
     renderApp(path);
-    const link = await screen.findByRole("link", { name: "Back to the start" });
-    expect(link.getAttribute("href")).toBe(home);
+    await screen.findByRole("heading", { level: 1, name: title });
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(to);
+    expect(document.title).toBe("Page not found · TrackLane");
+    // Inside a workspace the sidebar stays. Outside it, the logo leads home.
+    const inside = path.startsWith("/w/w1/");
+    expect(screen.queryByRole("link", { name: "tracklane" }) === null).toBe(inside);
+    expect(document.querySelectorAll("main")).toHaveLength(1);
+  });
+
+  it("lets a person with two accounts change from a workspace they cannot open", async () => {
+    let user: typeof VISITOR | null = { ...VISITOR, email: "ana@example.com" };
+    mockFetch({
+      "GET /auth/me": () => json(200, { user }),
+      "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
+      "POST /auth/logout": () => {
+        user = null;
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { router } = renderApp("/w/not-mine");
+    await screen.findByText(/You are signed in as ana@example.com/);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Use another account" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/signin"));
   });
 
   it("still shows when the API is down", async () => {
@@ -121,11 +145,36 @@ describe("the home address", () => {
     expect(screen.queryByText("Connection lost")).toBeNull();
   });
 
-  it("does not wait for an API that never answers, and stays blank for the first moment", async () => {
+  it("does not wait for an API that never answers", async () => {
     mockFetch({ "GET /auth/me": () => new Promise<Response>(() => {}) });
     renderApp("/");
-    expect(screen.queryByText(HEADLINE)).toBeNull();
     await headline();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy();
+  });
+
+  it("knows a visitor from the answer { user: null } too", async () => {
+    mockFetch({ "GET /auth/me": () => json(200, { user: null }) });
+    const { queryClient } = renderApp("/");
+    await waitFor(() => expect(queryClient.getQueryData(SESSION_KEY)).toBeNull());
+  });
+
+  it("keeps a signed-in person who opens the demo before the session check is done", async () => {
+    let answer: (response: Response) => void = () => {};
+    const { calls } = mockFetch({
+      "GET /auth/me": () => new Promise<Response>((resolve) => (answer = resolve)),
+      "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
+      ...shellMocks(),
+    });
+    const { router } = renderApp("/");
+    await headline();
+    await userEvent
+      .setup()
+      .click(screen.getAllByRole("button", { name: "Open the live demo" })[0]!);
+    expect(calls.some((call) => call.path === "/demo/sandbox")).toBe(false);
+
+    answer(json(200, { user: { ...VISITOR, email: "ana@example.com" } }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1"));
+    expect(calls.some((call) => call.path === "/demo/sandbox")).toBe(false);
   });
 
   it("forgets the data of the last person when the session is gone", async () => {
@@ -159,7 +208,8 @@ describe("the demo buttons", () => {
     // Only the clicked one says that it works. The others wait, so nobody opens a second demo.
     await waitFor(() =>
       expect(all.map((button) => button.textContent)).toEqual([
-        "Open the live demo",
+        // The bar of a phone shows only the short name.
+        "Open the live demoLive demo",
         "Opening the demo",
         "Open the live demo",
       ]),

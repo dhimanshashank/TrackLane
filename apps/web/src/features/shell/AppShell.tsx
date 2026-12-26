@@ -11,6 +11,7 @@ import { Breadcrumb } from "./Breadcrumb";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { Sidebar } from "./Sidebar";
 import { Main } from "../../components/Main";
+import { isPlainKey } from "../../lib/shortcut";
 
 export function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
@@ -37,14 +38,7 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
   // "n" opens the new item drawer, unless the person is typing or a drawer is already open.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-      ) {
-        return;
-      }
+      if (event.key !== "n" || !isPlainKey(event)) return;
       event.preventDefault();
       setNewOpen(true);
     };

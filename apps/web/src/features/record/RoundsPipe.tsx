@@ -39,7 +39,8 @@ export function RoundsPipe({ rounds, selected, onSelect }: Props) {
           >
             {open ? (
               <svg className={`pass-drop pass-${type.tone}`} viewBox="0 0 40 46" aria-hidden="true">
-                <path d="M0 6H11A8 8 0 0 1 19 14V34" />
+                {/* With no round before it, there is no line to turn away from. */}
+                <path d={rounds.length === 1 ? "M19 2V34" : "M0 6H11A8 8 0 0 1 19 14V34"} />
                 <rect x="14" y="32" width="10" height="10" rx="2.6" />
               </svg>
             ) : (

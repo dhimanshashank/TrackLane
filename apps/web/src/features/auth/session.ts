@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchSession, login, logout, signup, startDemo } from "../../api/auth";
 
 // Data is the user, or null when nobody is signed in.
@@ -12,14 +12,14 @@ export const SESSION_ENDED_KEY = ["session", "ended-by-user"] as const;
 // Set by a successful sign-up, until the person has seen the workspace step (/welcome).
 export const WELCOME_KEY = ["session", "just-signed-up"] as const;
 
-export function useSession() {
-  return useQuery({
-    queryKey: SESSION_KEY,
-    queryFn: ({ signal }) => fetchSession(signal),
-    // The cookie can end at any time. Check again when the person returns to the tab.
-    staleTime: 5 * 60_000,
-  });
-}
+const sessionQuery = queryOptions({
+  queryKey: SESSION_KEY,
+  queryFn: ({ signal }) => fetchSession(signal),
+  // The cookie can end at any time. Check again when the person returns to the tab.
+  staleTime: 5 * 60_000,
+});
+
+export const useSession = () => useQuery(sessionQuery);
 
 export function useLogin() {
   const client = useQueryClient();
@@ -47,7 +47,10 @@ export function useSignup() {
 export function useStartDemo() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: startDemo,
+    // The landing page does not wait for the session check, so a signed-in person can be faster
+    // than it. A demo would replace their session: wait for the answer, and keep them signed in.
+    mutationFn: async () =>
+      (await client.ensureQueryData(sessionQuery).catch(() => null)) ?? startDemo(),
     // Same as a sign-in: the session changes, and the GuestOnly route does the redirect.
     onSuccess: (user) => {
       client.removeQueries({ queryKey: SESSION_ENDED_KEY, exact: true });

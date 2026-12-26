@@ -279,17 +279,6 @@
   stroke-width: 2;
 }
 
-.round-draw path {
-  stroke-dasharray: 1;
-  animation: draw 420ms var(--tl-ease-in-out) 200ms backwards;
-}
-
-.round-draw rect {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: land 200ms var(--tl-ease-out) 560ms backwards;
-}
-
 .round-head {
   display: flex;
   gap: 8px;
@@ -380,20 +369,6 @@
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-}
-
-/* The part that joins the line of round 3 is there from the start. Only the bend is drawn. */
-@keyframes draw {
-  from {
-    stroke-dashoffset: 0.84;
-  }
-}
-
-@keyframes land {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
   }
 }
 

@@ -66,3 +66,55 @@ a:where(:not(.btn)):hover {
 .boot-status[data-state="error"] {
   color: var(--tl-bug-text);
 }
+
+/* A screen where the way stops: wrong address, no connection, crash. */
+.dead-end-page {
+  min-height: 100dvh;
+  padding: 0 24px;
+}
+
+.dead-end-page > header {
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+
+.dead-end-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 480px;
+  padding: 48px 0;
+}
+
+.dead-end-page .dead-end-body {
+  margin: 14vh auto 0;
+}
+
+.dead-end-line {
+  width: 200px;
+  height: 20px;
+  margin-bottom: 12px;
+  fill: none;
+  stroke: var(--tl-ink-3);
+  stroke-width: 1.5;
+}
+
+.dead-end-body p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.dead-end-path {
+  font: 400 0.93em var(--tl-font-mono);
+  color: var(--tl-ink);
+  overflow-wrap: anywhere;
+}
+
+.dead-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

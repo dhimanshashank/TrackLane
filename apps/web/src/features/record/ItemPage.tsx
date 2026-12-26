@@ -4,8 +4,7 @@ import { ApiError } from "../../api/client";
 import { SkeletonCard, SkeletonLines } from "../../components/Skeleton";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { useDocumentTitle } from "../../lib/document-title";
-import { APP_HOME } from "../auth/safe-next";
-import { NotFound } from "../../pages/NotFound";
+import { ItemNotFound } from "../../pages/NotFound";
 import { useWorkspace } from "../shell/workspace-context";
 import { fetchStream } from "../../api/record";
 import { Composer } from "./Composer";
@@ -13,6 +12,7 @@ import { Feed } from "./Feed";
 import { GitPanel } from "./GitPanel";
 import { writeErrorText } from "./errors";
 import {
+  ENTRY_KINDS,
   isOpen,
   latestRound,
   openRound,
@@ -36,10 +36,11 @@ import { DonePanel } from "./DonePanel";
 import { COPY_LABEL, COPY_TIP, copyLabel, type CopyState } from "./copy-state";
 import { McpPanel } from "./McpPanel";
 import { StatusMenu } from "./StatusMenu";
+import { isPlainKey } from "../../lib/shortcut";
 
 export function ItemPage() {
   const number = parseItemNumber(useParams().number);
-  if (number === null) return <NotFound home={APP_HOME} />;
+  if (number === null) return <ItemNotFound number={null} />;
   return <ItemScreen number={number} />;
 }
 
@@ -78,6 +79,24 @@ function ItemScreen({ number }: { number: number }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  // L goes to the composer, and 1 to 4 also pick the kind. A closed round has no composer.
+  const { setKind } = draft;
+  const setKindRef = useRef(setKind);
+  setKindRef.current = setKind;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const kind = ENTRY_KINDS[["1", "2", "3", "4"].indexOf(event.key)];
+      if ((!kind && event.key !== "l") || !isPlainKey(event)) return;
+      const box = document.getElementById("composer-text");
+      if (!box) return;
+      event.preventDefault();
+      if (kind) setKindRef.current(kind);
+      box.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   // A pin keeps the title and the round type of the day it was made. A visit renews them.
   const recordData = record.data;
   useEffect(() => {
@@ -99,7 +118,7 @@ function ItemScreen({ number }: { number: number }) {
   if (record.isError) {
     // The API answers 404 for an item that does not exist and for a workspace of someone else.
     if (record.error instanceof ApiError && record.error.status === 404)
-      return <NotFound home={APP_HOME} />;
+      return <ItemNotFound number={number} />;
     return <ConnectionLost text="We could not load this item." onRetry={() => record.refetch()} />;
   }
 

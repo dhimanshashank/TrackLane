@@ -95,7 +95,7 @@ export function AuthShowcase({ headline }: { headline: string }) {
             >
               {open ? (
                 <svg className="round-draw" viewBox="0 0 48 120" aria-hidden="true">
-                  <path pathLength={1} d="M0 8H20A12 12 0 0 1 32 20V104" stroke="var(--tl-bug)" />
+                  <path d="M0 8H20A12 12 0 0 1 32 20V104" stroke="var(--tl-bug)" />
                   <rect x="24" y="100" width="16" height="16" rx="4.2" fill="var(--tl-bug)" />
                 </svg>
               ) : (

@@ -12,6 +12,8 @@ import { ITERATION, ITERATION_TYPES } from "./iterations";
 import { ItemRow } from "./ItemRow";
 import { PickUp } from "./PickUp";
 import { useCounts, useItems } from "./queries";
+import { EmptyLine } from "../../components/EmptyLine";
+import { isPlainKey } from "../../lib/shortcut";
 
 const EMPTY_TEXT = {
   active: "No active work. Press n to add your first item.",
@@ -49,15 +51,7 @@ export function ItemListPage() {
   // "/" goes to the filter, unless the person is typing somewhere.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-      ) {
-        return;
-      }
-      if (!findRef.current) return;
+      if (event.key !== "/" || !isPlainKey(event) || !findRef.current) return;
       event.preventDefault();
       findRef.current.focus();
     };
@@ -166,6 +160,7 @@ export function ItemListPage() {
         </>
       ) : rows.length === 0 && (type || loaded.length > 0) ? (
         <div className="list-empty">
+          <EmptyLine />
           {/* The words are matched in the browser, against the pages that are loaded. */}
           <p>
             {items.hasNextPage ? "Nothing loaded so far matches" : "Nothing matches these filters"}
@@ -177,7 +172,10 @@ export function ItemListPage() {
       ) : rows.length === 0 && filter === "active" && brandNew ? (
         <FirstItem workspace={workspace} />
       ) : rows.length === 0 ? (
-        <p className="k2">{EMPTY_TEXT[filter]}</p>
+        <div className="list-empty">
+          <EmptyLine />
+          <p className="k2">{EMPTY_TEXT[filter]}</p>
+        </div>
       ) : (
         groups.map((group) => (
           <section key={group.id} aria-labelledby={`group-${group.id}`}>

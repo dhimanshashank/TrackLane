@@ -7,7 +7,7 @@ import { WelcomePage } from "../features/auth/WelcomePage";
 import { ProfilePage } from "../features/account/ProfilePage";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
-import { NotFound } from "../pages/NotFound";
+import { NotFound, ScreenNotFound } from "../pages/NotFound";
 import { PrivacyPage } from "../pages/PrivacyPage";
 import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
@@ -44,6 +44,7 @@ function appRoutes(): RouteObject[] {
             { path: "mcp", element: <AgentPage /> },
             { path: "profile", element: <ProfilePage /> },
             { path: "settings", element: <SettingsPage /> },
+            { path: "*", element: <ScreenNotFound /> },
           ],
         },
       ],

@@ -172,7 +172,10 @@ describe("a round with nothing written", () => {
     await user.click(await screen.findByText("What is stopping you?"));
 
     expect(screen.getByRole("button", { name: /Blocker/, pressed: true })).toBeTruthy();
-    expect(document.activeElement).toBe(await box());
+    const field = (await box()) as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(field);
+    // The box asks the same question.
+    expect(field.placeholder).toBe("What is stopping you?");
   });
 
   it("is still shown when only an event such as Work item created is in the feed", async () => {

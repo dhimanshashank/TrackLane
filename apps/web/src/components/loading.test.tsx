@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import indexHtml from "../../index.html?raw";
-import { appStarted } from "../lib/boot";
+import { appStarted, holdBoot } from "../lib/boot";
 import { setTheme } from "../lib/theme";
 import {
   EMPTY_PAGE,
@@ -124,22 +124,20 @@ describe("the first-load screen", () => {
     expect(boot.hidden).toBe(true);
   });
 
-  it("leaves the page from the build on screen until React has drawn the same page", async () => {
+  it("leaves the page from the build on screen until React has drawn the same page", () => {
     // "/" and "/privacy" come with their content (scripts/prerender.mjs), and #boot hidden.
     const boot = putBoot();
     boot.hidden = true;
     const early = document.createElement("div");
     early.id = "prerender";
     document.body.append(early);
-    const session = gate(() => apiError(401, "UNAUTHENTICATED", "Login required"));
-    mockFetch({ "GET /auth/me": session.handler });
+    // The code of the page is still on its way.
+    const release = holdBoot();
 
-    renderApp("/");
     appStarted();
     expect(early.isConnected).toBe(true);
     expect(boot.hidden).toBe(true);
-    await session.open();
-    await screen.findByRole("heading", { level: 1 });
+    release();
     expect(early.isConnected).toBe(false);
     expect(boot.hidden).toBe(true);
   });

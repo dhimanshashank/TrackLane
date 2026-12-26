@@ -114,6 +114,10 @@
   white-space: nowrap;
 }
 
+.lp-short {
+  display: none;
+}
+
 .lp-ghost {
   color: var(--tl-ink-2);
 }
@@ -137,42 +141,31 @@
   padding-bottom: 52px;
 }
 
-/* Hairlines behind the hero: a grid that fades out before the text, and a line that runs under the
-   headline and turns down into the side column of the sample record (288px wide, see .lp-record). */
+/* A quiet drawing behind the hero. Its line turns down exactly into the side column of the sample
+   record below (288px wide, see .lp-record). In the picture, at 1800px wide, the line is 606px from
+   the top and turns at 1350px. */
 @media (min-width: 1181px) {
   .lp-hero {
     position: relative;
     isolation: isolate;
   }
 
-  .lp-hero::before,
-  .lp-hero::after {
+  .lp-hero::before {
     content: "";
     position: absolute;
     z-index: -1;
+    top: 0;
+    right: calc(320px - 450px);
+    bottom: 0;
+    width: 1800px;
+    background: url("../assets/hero-dark.webp") left 0 bottom -243px / 1800px 875px no-repeat;
+    mask: linear-gradient(90deg, transparent 30%, #000 60%, #000 85%, transparent);
+    opacity: 0.8;
     pointer-events: none;
   }
 
-  .lp-hero::before {
-    inset: 0 0 45% 50%;
-    background:
-      linear-gradient(var(--tl-border) 1px, transparent 1px) 0 -1px / 96px 96px,
-      linear-gradient(90deg, var(--tl-border) 1px, transparent 1px) -1px 0 / 96px 96px;
-    mask:
-      linear-gradient(90deg, transparent, #000 60%, transparent),
-      linear-gradient(#000 30%, transparent);
-    mask-composite: intersect;
-  }
-
-  .lp-hero::after {
-    right: 319px;
-    bottom: 0;
-    left: 32px;
-    height: 26px;
-    border: solid var(--tl-border-strong);
-    border-width: 1px 1px 0 0;
-    border-top-right-radius: 14px;
-    mask: linear-gradient(90deg, transparent, #000 70%);
+  [data-theme="light"] .lp-hero::before {
+    background-image: url("../assets/hero-light.webp");
   }
 }
 
@@ -1464,5 +1457,20 @@ button.lp-round {
 
   .lp-foot span:last-child {
     margin-left: 0;
+  }
+}
+
+/* The bar of a small phone: a shorter name, so both edges keep their 16px. */
+@media (max-width: 480px) {
+  .lp-long {
+    display: none;
+  }
+
+  .lp-short {
+    display: inline;
+  }
+
+  .lp-bar-end {
+    gap: 4px;
   }
 }

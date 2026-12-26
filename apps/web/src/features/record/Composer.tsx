@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
 import type { useDraft } from "../../lib/drafts";
 import type { Round } from "../../api/record";
@@ -35,7 +35,18 @@ export function Composer({
   const { kind, body, setKind, setBody, clear } = draft;
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [adding, setAdding] = useState(false);
+  // One row until the person starts. It then stays open: closing when the focus leaves would move
+  // the page under the pointer.
+  const [started, setStarted] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+
+  // At the end of the page the open box can be under the edge of the window. Once now, and once
+  // when it has its full height.
+  const reveal = () => boxRef.current?.scrollIntoView?.({ block: "nearest" });
+  useLayoutEffect(() => {
+    if (started) reveal();
+  }, [started, adding]);
 
   if (!isOpen(selected)) {
     return (
@@ -65,7 +76,10 @@ export function Composer({
     );
   }
 
-  const blockable = kind === "blocker" ? nextStage(selected) : undefined;
+  // A draft that came back shows in full.
+  const compact = !started && body === "";
+  const next = kind === "blocker" ? nextStage(selected) : undefined;
+  const blockable = next?.status === "blocked" ? undefined : next;
   const trimmed = body.trim();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -113,7 +127,12 @@ export function Composer({
   }
 
   return (
-    <div className="composer">
+    <div
+      ref={boxRef}
+      className="composer"
+      data-compact={compact || undefined}
+      onAnimationEnd={reveal}
+    >
       <div className="composer-kinds" role="group" aria-label="Kind of entry">
         {ENTRY_KINDS.map((id, index) => (
           <button
@@ -130,15 +149,18 @@ export function Composer({
             {ENTRY_KIND[id].label}
           </button>
         ))}
-        <button
-          type="button"
-          className="feed-filter composer-plus"
-          aria-expanded={adding}
-          onClick={() => setAdding((value) => !value)}
-        >
-          + Commit or MR
-        </button>
       </div>
+      <button
+        type="button"
+        className="feed-filter composer-plus"
+        aria-expanded={adding}
+        onClick={() => {
+          setStarted(true);
+          setAdding((value) => !value);
+        }}
+      >
+        + Commit or MR
+      </button>
       {adding && (
         <GitRefForm
           workspaceId={workspaceId}
@@ -155,10 +177,12 @@ export function Composer({
           className="input textarea composer-text"
           id="composer-text"
           aria-label="Write an entry"
-          rows={3}
+          rows={compact ? 1 : 3}
           maxLength={20000}
           value={body}
           placeholder={ENTRY_KIND[kind].hint}
+          // Not on the whole box: a button must not move between press and release.
+          onFocus={() => setStarted(true)}
           onKeyDown={onKeyDown}
           onChange={(event) => {
             setBody(event.target.value);
@@ -182,7 +206,7 @@ export function Composer({
             <p role="alert">{writeErrorText(add.error)}</p>
           ))}
         <div className="composer-foot">
-          {blockable ? (
+          {compact ? null : blockable ? (
             <label className="k2 composer-check">
               <input
                 type="checkbox"

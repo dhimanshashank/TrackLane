@@ -16,10 +16,11 @@ export type Workspace = {
   item_count?: number;
 };
 
-// "Nobody is signed in" is a normal answer, not an error. So 401 UNAUTHENTICATED gives null.
+// "Nobody is signed in" is a normal answer, not an error: { user: null }. An API from before this
+// rule says 401 UNAUTHENTICATED, and the two are not deployed in the same second.
 export async function fetchSession(signal?: AbortSignal): Promise<User | null> {
   try {
-    const { user } = await api<{ user: User }>("/auth/me", { signal });
+    const { user } = await api<{ user: User | null }>("/auth/me", { signal });
     return user;
   } catch (error) {
     if (error instanceof ApiError && error.code === "UNAUTHENTICATED") return null;

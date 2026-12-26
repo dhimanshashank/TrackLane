@@ -252,8 +252,8 @@ describe("sign out and expiry", () => {
     expect(router.state.location.pathname).toBe("/signin");
     // The person was on /w/w1, but the next person may not own that page.
     expect(router.state.location.search).toBe("");
-    // The last person's data must be gone from the cache.
-    expect(queryClient.getQueryData(["workspaces"])).toBeUndefined();
+    // The last person's data must be gone from the cache. This happens right after the draw.
+    await waitFor(() => expect(queryClient.getQueryData(["workspaces"])).toBeUndefined());
   });
 
   it("keeps the page in ?next when the session expires, and forgets a sign-out after a new sign-in", async () => {

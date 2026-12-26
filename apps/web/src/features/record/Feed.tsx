@@ -9,21 +9,16 @@ import { formatWhen } from "../items/helpers";
 import { EntryEditor } from "./EntryEditor";
 import { writeErrorText } from "./errors";
 import {
-  describeEvent,
+  describeEvents,
   ENTRY_KIND,
+  ENTRY_KINDS,
   filterCount,
+  joinStageEvents,
   STREAM_FILTER_LABEL,
   STREAM_FILTERS,
   type ShownFilter,
 } from "./helpers";
 import { useEditEntry, useStream } from "./queries";
-
-const ASKS: [EntryKind, string][] = [
-  ["progress", "What moved forward?"],
-  ["decision", "What did you choose, and why?"],
-  ["blocker", "What is stopping you?"],
-  ["context", "What will you have forgotten in three weeks?"],
-];
 
 const EMPTY_TEXT: Record<ShownFilter, string> = {
   all: "Nothing recorded in this round yet.",
@@ -63,16 +58,18 @@ type EditProps = {
 };
 
 function FeedItem({
-  event,
+  events,
   stageNames,
   now,
   edit,
 }: {
-  event: StreamEvent;
+  // One event. More only for stages that were added one after the other.
+  events: StreamEvent[];
   stageNames: ReadonlyMap<string, string>;
   now: Date;
   edit: EditProps;
 }) {
+  const event = events[0]!;
   const when = (
     <time
       className="tl-mono k3"
@@ -128,7 +125,7 @@ function FeedItem({
 
   return (
     <li className="feed-event k2">
-      <span>{describeEvent(event, stageNames)}</span>
+      <span>{describeEvents(events, stageNames)}</span>
       {when}
     </li>
   );
@@ -217,13 +214,14 @@ export function Feed({
             !asking && <p className="k2">{EMPTY_TEXT[filter]}</p>
           ) : (
             <ol className="feed" aria-label="Round record">
-              {events.map((event) => {
+              {joinStageEvents(events).map((line) => {
+                const event = line[0]!;
                 const entryId = event.entry?.id;
                 const editing = entryId !== undefined && entryId === editingId;
                 return (
                   <FeedItem
                     key={event.id}
-                    event={event}
+                    events={line}
                     stageNames={stageNames}
                     now={now}
                     edit={{
@@ -260,14 +258,14 @@ export function Feed({
             <div className="asks">
               <p className="k2">Nothing is written in this round yet. Answer any of these.</p>
               <ul>
-                {ASKS.map(([kind, question], index) => (
+                {ENTRY_KINDS.map((kind, index) => (
                   <li key={kind}>
                     <button type="button" className="ask" onClick={() => onAsk(kind)}>
                       <span className="tl-mono k3">{index + 1}</span>
                       <span className={`feed-kind tone-${ENTRY_KIND[kind].tone}`}>
                         {ENTRY_KIND[kind].label}
                       </span>
-                      <span className="k2">{question}</span>
+                      <span className="k2">{ENTRY_KIND[kind].hint}</span>
                     </button>
                   </li>
                 ))}

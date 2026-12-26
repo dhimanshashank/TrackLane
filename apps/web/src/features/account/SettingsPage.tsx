@@ -257,6 +257,8 @@ const SHORTCUTS: [string, string[]][] = [
   ["Open search and commands", ["Ctrl", "K"]],
   ["New work item", ["N"]],
   ["Filter the list", ["/"]],
+  ["Write an entry on an item", ["L"]],
+  ["Write progress, a decision, a blocker or context", ["1", "2", "3", "4"]],
   ["Close a panel or menu", ["Esc"]],
 ];
 
