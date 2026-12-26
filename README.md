@@ -132,4 +132,4 @@ In the API, a request goes from the route (checks the input with Zod) to the ser
 
 ---
 
-Made by [Shashank Dhiman](https://github.com/dhimanshashank).
+Made by [Shashank Dhiman](https://shashankdhiman.in).

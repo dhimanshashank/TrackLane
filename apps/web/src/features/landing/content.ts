@@ -1,8 +1,8 @@
 import type { IterationType } from "../../api/work-items";
 
 export const REPO_URL = "https://github.com/dhimanshashank/TrackLane";
-// The name in the footer. Put the portfolio address here.
-export const MAKER_URL = "https://github.com/dhimanshashank";
+// The name in the footer links here.
+export const MAKER_URL = "https://shashankdhiman.in";
 
 export const SECTIONS = [
   { id: "rounds", name: "Rounds" },
