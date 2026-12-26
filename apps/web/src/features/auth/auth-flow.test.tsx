@@ -287,7 +287,7 @@ describe("sign out and expiry", () => {
     await screen.findByRole("navigation", { name: "Main" });
 
     // Now a call finds that the session ended. This is not a sign-out by the person.
-    const tabs = within(screen.getByRole("navigation", { name: "Filter" }));
+    const tabs = within(screen.getByRole("navigation", { name: "Main" }));
     await user.click(tabs.getByRole("link", { name: /Blocked/ }));
 
     await screen.findByRole("heading", { name: "Sign in" });

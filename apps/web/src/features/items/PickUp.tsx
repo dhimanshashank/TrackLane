@@ -3,6 +3,10 @@ import { Link } from "react-router";
 import { SkeletonCard } from "../../components/Skeleton";
 import { useDelayed } from "../../lib/use-delayed";
 import { useActivity } from "../account/queries";
+import { fetchRecord, fetchStream } from "../../api/record";
+import { COPY_LABEL, COPY_TIP, copyLabel, type CopyState } from "../record/copy-state";
+import { latestRound, openRound } from "../record/helpers";
+import { buildPacket } from "../record/packet";
 import { formatWhen } from "./helpers";
 import { ITERATION } from "./iterations";
 
@@ -15,9 +19,10 @@ type Props = {
 
 export function PickUp({ workspaceId, keyPrefix, expected }: Props) {
   const activity = useActivity();
-  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const [copied, setCopied] = useState<CopyState>("idle");
   const item = activity.data?.open_items.find((entry) => entry.workspace_id === workspaceId);
   const skeleton = useDelayed(activity.isPending && expected);
+  const copying = useDelayed(copied === "copying");
   if (skeleton) {
     return (
       <div className="pickup-skeleton" role="status" aria-label="Loading where you left off">
@@ -34,16 +39,16 @@ export function PickUp({ workspaceId, keyPrefix, expected }: Props) {
   );
   const key = item.key || `${keyPrefix}-${item.number}`;
 
-  async function copy() {
-    const text = [
-      `# ${key} ${item?.title}`,
-      round && type ? `round: ${round.position} ${type.label.toLowerCase()}, open` : null,
-      item?.next_stage ? `next: ${item.next_stage.name}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
+  // The same text as the button on the item page, read from the server at the moment of the click.
+  async function copy(number: number) {
+    if (copied === "copying") return;
+    setCopied("copying");
     try {
-      await navigator.clipboard.writeText(text);
+      const record = await fetchRecord(workspaceId, number);
+      const current = openRound(record.iterations) ?? latestRound(record.iterations);
+      if (!current) throw new Error("The item has no rounds");
+      const log = await fetchStream(workspaceId, number, current.position, "log", undefined);
+      await navigator.clipboard.writeText(buildPacket(key, record.item, current, log.items));
       setCopied("copied");
     } catch {
       setCopied("failed");
@@ -69,12 +74,15 @@ export function PickUp({ workspaceId, keyPrefix, expected }: Props) {
           </span>
         )}
         <span className="pickup-actions">
-          <button type="button" className="btn btn-secondary" aria-live="polite" onClick={copy}>
-            {copied === "copied"
-              ? "Copied"
-              : copied === "failed"
-                ? "Copy from the item"
-                : "Copy for Claude Code"}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-live="polite"
+            data-tip={COPY_TIP}
+            data-busy={copying || undefined}
+            onClick={() => void copy(item.number)}
+          >
+            {copyLabel(copied, copying, COPY_LABEL)}
           </button>
           <Link className="btn btn-primary" to={`/w/${workspaceId}/items/${item.number}`}>
             Resume

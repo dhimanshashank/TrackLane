@@ -307,6 +307,16 @@ kbd {
 }
 
 @media (max-width: 640px) {
+  /* The round goes under the title: next to it, there is no room left for the title. */
+  .left-off a {
+    grid-template-columns: 64px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .left-off a > :last-child {
+    grid-column: 2;
+  }
+
   .profile-head {
     flex-direction: column;
   }

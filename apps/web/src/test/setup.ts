@@ -20,14 +20,18 @@ if (!HTMLDialogElement.prototype.showModal) {
 // (pnpm test runs both packages in parallel) the item page can need longer than that.
 configure({ asyncUtilTimeout: 5000 });
 
-// React only logs a duplicate key: the page still draws, with extra copies. A test must fail.
-let keyWarnings: string[] = [];
+// React only logs these, and the page still draws. A test must fail.
+// The same key twice: extra copies. A form inside a form: the browser drops the inner one, and
+// its button reloads the page instead of saving.
+const MISTAKES = ["two children with the same key", "cannot be a descendant of"];
+let mistakes: string[] = [];
 beforeEach(() => {
-  keyWarnings = [];
+  mistakes = [];
   const original = console.error.bind(console);
   vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-    if (typeof args[0] === "string" && args[0].includes("two children with the same key")) {
-      keyWarnings.push(String(args[args.length - 1]));
+    const text = args[0];
+    if (typeof text === "string" && MISTAKES.some((mistake) => text.includes(mistake))) {
+      mistakes.push(args.map(String).join(" "));
     }
     original(...(args as []));
   });
@@ -35,9 +39,11 @@ beforeEach(() => {
 
 // Vitest has no global hooks by default, so Testing Library cannot clean up by itself.
 afterEach(() => {
+  const nested = document.querySelectorAll("main main, form form").length;
   cleanup();
   vi.restoreAllMocks();
-  expect(keyWarnings, "React drew two children with the same key").toEqual([]);
+  expect(mistakes, "React logged a mistake in the page").toEqual([]);
+  expect(nested, "a <main> or a <form> inside another one").toBe(0);
   vi.unstubAllGlobals();
   localStorage.clear();
   sessionStorage.clear();

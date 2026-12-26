@@ -130,9 +130,9 @@ describe("creating an item", () => {
 
     await user.type(drawer.getByLabelText("Title"), "Fix empty report");
     await user.click(drawer.getByRole("radio", { name: "Bug fix" }));
-    expect((drawer.getByLabelText("Branch") as HTMLInputElement).value).toBe(
-      "fix/fix-empty-report",
-    );
+    // Without a repository the name is only an example in the empty field: it would not be saved.
+    const branch = drawer.getByLabelText("Branch") as HTMLInputElement;
+    expect([branch.value, branch.placeholder]).toEqual(["", "fix/fix-empty-report"]);
     await user.type(drawer.getByLabelText("Repository"), "acme/web");
     await user.type(drawer.getByLabelText(/ClickUp ID/), "CU-86c1");
     expect((drawer.getByLabelText("Branch") as HTMLInputElement).value).toBe(
@@ -167,7 +167,7 @@ describe("creating an item", () => {
     await user.type(drawer.getByLabelText("Branch"), "my/branch");
     await user.click(drawer.getByRole("button", { name: "Start work item" }));
 
-    expect(drawer.getByText("Add the repository for this branch.")).toBeTruthy();
+    expect(drawer.getByText("Enter a repository to link this branch.")).toBeTruthy();
     expect(document.activeElement).toBe(drawer.getByLabelText("Repository"));
     expect(posts(calls)).toHaveLength(0);
   });

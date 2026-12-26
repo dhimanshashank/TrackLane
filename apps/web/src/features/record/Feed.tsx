@@ -2,16 +2,21 @@ import { useState } from "react";
 import type { EntryKind } from "../../api/work-items";
 import { SkeletonLines } from "../../components/Skeleton";
 import { useDelayed } from "../../lib/use-delayed";
-import type { Round, StreamEvent, StreamFilter } from "../../api/record";
+import type { Round, StreamEvent } from "../../api/record";
 import { Banner } from "../auth/Banner";
 import { useSession } from "../auth/session";
 import { formatWhen } from "../items/helpers";
 import { EntryEditor } from "./EntryEditor";
 import { writeErrorText } from "./errors";
-import { describeEvent, ENTRY_KIND, filterCount, STREAM_FILTER_LABEL } from "./helpers";
+import {
+  describeEvent,
+  ENTRY_KIND,
+  filterCount,
+  STREAM_FILTER_LABEL,
+  STREAM_FILTERS,
+  type ShownFilter,
+} from "./helpers";
 import { useEditEntry, useStream } from "./queries";
-
-const FILTERS: StreamFilter[] = ["all", "log", "key", "notes", "agent", "git", "events"];
 
 const ASKS: [EntryKind, string][] = [
   ["progress", "What moved forward?"],
@@ -20,22 +25,26 @@ const ASKS: [EntryKind, string][] = [
   ["context", "What will you have forgotten in three weeks?"],
 ];
 
-const EMPTY_TEXT: Record<StreamFilter, string> = {
+const EMPTY_TEXT: Record<ShownFilter, string> = {
   all: "Nothing recorded in this round yet.",
   log: "No log entries in this round yet.",
   key: "No decisions or blockers in this round.",
-  notes: "No progress or context entries in this round.",
-  agent: "No agent wrote in this round.",
   git: "No Git events in this round.",
   events: "No other events in this round.",
+};
+
+// Only for the two names that a person can mix up.
+const FILTER_TIP: Partial<Record<ShownFilter, string>> = {
+  log: "What you wrote: progress, decisions, blockers and context",
+  events: "What TrackLane noted by itself: stages, status and rounds",
 };
 
 type Props = {
   workspaceId: string;
   number: number;
   round: Round;
-  filter: StreamFilter;
-  onFilter: (filter: StreamFilter) => void;
+  filter: ShownFilter;
+  onFilter: (filter: ShownFilter) => void;
   stageNames: ReadonlyMap<string, string>;
   // An open round with nothing in it asks the four questions. Picking one fills the composer.
   onAsk: (kind: EntryKind) => void;
@@ -65,7 +74,14 @@ function FeedItem({
   edit: EditProps;
 }) {
   const when = (
-    <time className="tl-mono k3" dateTime={event.created_at}>
+    <time
+      className="tl-mono k3"
+      dateTime={event.created_at}
+      data-tip={new Date(event.created_at).toLocaleString("en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })}
+    >
       {formatWhen(event.created_at, now)}
     </time>
   );
@@ -143,16 +159,15 @@ export function Feed({
   return (
     <section aria-label="Record" className="feed-section">
       <div className="feed-filters" role="group" aria-label="Filter the record">
-        {FILTERS.map((id) => {
+        {STREAM_FILTERS.map((id) => {
           const count = filterCount(round, id);
-          // Nobody wrote as an agent: the filter would only lead to an empty page.
-          if (id === "agent" && count === 0 && filter !== "agent") return null;
           return (
             <button
               key={id}
               type="button"
               className="feed-filter"
               aria-pressed={id === filter}
+              data-tip={FILTER_TIP[id]}
               onClick={() => onFilter(id)}
             >
               {STREAM_FILTER_LABEL[id]}

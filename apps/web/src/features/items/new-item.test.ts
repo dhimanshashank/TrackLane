@@ -46,7 +46,7 @@ describe("parseStages", () => {
 describe("branchToSave and branchHint", () => {
   it("drops a branch that only follows the title while there is no repository", () => {
     expect(branchToSave(form())).toBe("");
-    expect(branchHint(form())).toBe("Add a repository to save it");
+    expect(branchHint(form())).toBe("Optional. Needs a repository");
   });
 
   it("saves the suggestion when there is a repository", () => {
@@ -57,7 +57,8 @@ describe("branchToSave and branchHint", () => {
   it("keeps a branch that the person typed, and an empty one means no branch", () => {
     expect(branchToSave(form({ branch: " my/branch ", repo: "acme/web" }))).toBe("my/branch");
     expect(branchToSave(form({ branch: "", repo: "acme/web" }))).toBe("");
-    expect(branchHint(form({ branch: "my/branch" }))).toBe("Edited");
+    expect(branchHint(form({ branch: "my/branch", repo: "acme/web" }))).toBe("Edited");
+    expect(branchHint(form({ branch: "my/branch" }))).toBe("Enter a repository to link it");
   });
 });
 
@@ -69,7 +70,7 @@ describe("validateNewItem", () => {
 
   it("asks for the repository when the person typed a branch", () => {
     expect(validateNewItem(form({ branch: "my/branch" })).repo).toBe(
-      "Add the repository for this branch.",
+      "Enter a repository to link this branch.",
     );
     expect(validateNewItem(form({ branch: "my/branch", repo: "acme/web" })).repo).toBeUndefined();
     // A branch that only follows the title is dropped, so it needs no repository.

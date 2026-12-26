@@ -1,0 +1,33 @@
+# TrackLane
+
+> TrackLane is a web app where a developer keeps the record of a work item: what shipped, why it changed, and what comes next. When finished work comes back, TrackLane opens a new round for it, with its own type, branch, stages, decisions and log. The earlier rounds stay as they were.
+
+TrackLane is made for developers whose tickets return as UI fixes, bug fixes, improvements or changed requirements. It sits next to an issue tracker such as ClickUp or Jira and does not replace it: the tracker holds the task, TrackLane holds the reasons.
+
+## How it works
+
+- Work item: one piece of work, with a key such as TL-14.
+- Round: one pass over the item. The types are initial integration, UI fixes, improvement, bug fix and requirement update. One round is open at a time. This is a unique index in PostgreSQL, not only a check in the app.
+- Stage: a step inside a round. Stages that are not finished when a round closes are copied to the next one, with a note of the round they came from.
+- Entry: a line in the log of a round. An entry is progress, a decision, a blocker or context.
+- Git reference: a branch name, commit id or merge request number. TrackLane does not ask for source code or diffs.
+
+## What works today (v0.1)
+
+- Items, rounds, stages, entries, Git references and workspaces.
+- "Copy for agent": copies the open round as Markdown, to paste into Claude Code, Cursor, Antigravity or another coding agent.
+- A live demo with sample data. It needs no account, and each copy is removed after a day.
+
+## What does not exist yet
+
+- v0.2: audit timeline and search.
+- v0.3: ClickUp and GitLab connections.
+- v0.4: live updates.
+- v0.5: an MCP server, so an agent can read and write a round directly. There is no MCP endpoint to connect to today.
+- v1.0: AI summaries.
+
+## Pages
+
+- [Home](%SITE_URL%/): what TrackLane does, with a sample record to try and a link to the live demo.
+- [Privacy](%SITE_URL%/privacy): what is stored, where, and for how long.
+- [Source code](https://github.com/dhimanshashank/TrackLane): TypeScript, React, Fastify, PostgreSQL and Redis.

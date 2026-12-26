@@ -455,7 +455,7 @@ describe("pinned items", () => {
 
     const button = await screen.findByRole("button", { name: "Pin" });
     expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(button.getAttribute("title")).toMatch(/Unpin an item first/);
+    expect(button.getAttribute("data-tip")).toMatch(/Unpin an item first/);
     await user.click(button);
 
     expect(JSON.parse(localStorage.getItem("tl-pins:w1")!)).toHaveLength(5);

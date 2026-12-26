@@ -125,6 +125,35 @@
   cursor: pointer;
 }
 
+/* Under the password field, on the line that the field keeps for its note. */
+.forgot {
+  margin: -4px 0 16px;
+}
+
+.forgot summary {
+  width: fit-content;
+  color: var(--tl-ink-2);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--tl-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.forgot summary::-webkit-details-marker {
+  display: none;
+}
+
+.forgot summary:hover {
+  color: var(--tl-ink);
+}
+
+.forgot p {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+
 .check {
   display: flex;
   align-items: center;
@@ -216,9 +245,10 @@
   background: var(--tl-bg);
 }
 
+/* It covers the border between two columns, so the line has no gaps. */
 .round-rail {
   position: absolute;
-  left: 0;
+  left: -1px;
   right: 0;
   top: 55px;
   height: 2px;
@@ -240,7 +270,7 @@
 
 .round-draw {
   position: absolute;
-  left: 0;
+  left: -1px;
   top: 48px;
   width: 48px;
   height: 120px;
@@ -353,9 +383,10 @@
   }
 }
 
+/* The part that joins the line of round 3 is there from the start. Only the bend is drawn. */
 @keyframes draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 0.84;
   }
 }
 

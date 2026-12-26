@@ -15,7 +15,7 @@ describe("the privacy page", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Privacy" });
     expect(router.state.location.pathname).toBe("/privacy");
-    expect(document.title).toBe("Privacy · Tracklane");
+    expect(document.title).toBe("Privacy · TrackLane");
     expect(calls).toHaveLength(0);
   });
 

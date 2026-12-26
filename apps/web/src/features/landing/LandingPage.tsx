@@ -1,5 +1,5 @@
 import "../../styles/landing.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { User } from "../../api/auth";
 import { PassRelayMark } from "../../components/PassRelayMark";
@@ -20,8 +20,10 @@ import { Walkthrough } from "./Walkthrough";
 // demo. user: null for a signed-out visitor, and also when we could not find out.
 export function LandingPage({ user }: { user: User | null }) {
   const navigate = useNavigate();
-  // One mutation for the three demo buttons, so two clicks cannot open two demos.
+  // One mutation for the three demo buttons, so two clicks cannot open two demos. Only the button
+  // that was clicked says that it is busy.
   const demo = useStartDemo();
+  const [clicked, setClicked] = useState<string | null>(null);
   const problem = demo.isError ? demoProblem(demo.error) : null;
   const [theme, toggleTheme] = useTheme();
   const themeLabel = theme === "light" ? "Use dark theme" : "Use light theme";
@@ -39,7 +41,7 @@ export function LandingPage({ user }: { user: User | null }) {
 
   // A signed-in person gets the way back into the app instead. Starting a demo would replace
   // their session with the one of a sandbox.
-  const mainButton = (label: string, className = "") =>
+  const mainButton = (place: string, className = "") =>
     user ? (
       <Link className={`btn btn-primary ${className}`} to={APP_HOME}>
         {isDemoUser(user) ? "Return to the demo" : "Open your workspace"}
@@ -49,10 +51,13 @@ export function LandingPage({ user }: { user: User | null }) {
         type="button"
         className={`btn btn-primary ${className}`}
         disabled={demo.isPending}
-        data-busy={demo.isPending || undefined}
-        onClick={() => demo.mutate(undefined, { onSuccess: () => void navigate(APP_HOME) })}
+        data-busy={(demo.isPending && clicked === place) || undefined}
+        onClick={() => {
+          setClicked(place);
+          demo.mutate(undefined, { onSuccess: () => void navigate(APP_HOME) });
+        }}
       >
-        {demo.isPending ? "Opening the demo" : label}
+        {demo.isPending && clicked === place ? "Opening the demo" : "Open the live demo"}
       </button>
     );
 
@@ -77,7 +82,7 @@ export function LandingPage({ user }: { user: User | null }) {
               className="icon-btn"
               onClick={toggleTheme}
               aria-label={themeLabel}
-              title={themeLabel}
+              data-tip={themeLabel}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="icon">
                 <circle cx="8" cy="8" r="5.5" />
@@ -89,7 +94,7 @@ export function LandingPage({ user }: { user: User | null }) {
                 Sign in
               </Link>
             )}
-            {mainButton("Open live demo")}
+            {mainButton("top")}
           </div>
         </div>
         {/* In the header, because it stays on screen: every demo button reports here. */}
@@ -105,11 +110,11 @@ export function LandingPage({ user }: { user: User | null }) {
           <h1>Know what you shipped, why it changed, and what comes next.</h1>
           <div>
             <p className="lp-lede">
-              Finished work comes back. TrackLane keeps each return as its own round, with the
-              decisions, stages and branch that went with it.
+              Finished work has a habit of coming back. TrackLane keeps every return as its own
+              round, with the decisions, stages and branch that belong to it.
             </p>
             <div className="lp-actions">
-              {mainButton("Open the live demo", "lp-big")}
+              {mainButton("hero", "lp-big")}
               {!user && (
                 <Link className="btn btn-secondary lp-big" to="/signup">
                   Create an account
@@ -123,10 +128,10 @@ export function LandingPage({ user }: { user: User | null }) {
 
         <section id="rounds" className="lp-w lp-section">
           <div className="lp-head">
-            <h2>Other trackers reopen the ticket. This one starts a new round.</h2>
+            <h2>A ticket that comes back opens its next round</h2>
             <p className="lp-lede">
-              One round is open at a time, and a closed round stays closed. Stages you did not
-              finish are copied into the next one, with a note of where they came from.
+              Whatever was left unfinished moves along. In this example the staging check slipped
+              out of round 3, so round 4 starts with it on the list, marked with where it came from.
             </p>
           </div>
           <Lineage />
@@ -136,7 +141,8 @@ export function LandingPage({ user }: { user: User | null }) {
           <div className="lp-head">
             <h2>One bug, from the report to the last stage</h2>
             <p className="lp-lede">
-              Sixteen seconds. Pause it, or drag the line to the part you want.
+              The replay takes sixteen seconds, and you can pause it or drag the line to the part
+              you want.
             </p>
           </div>
           <Walkthrough />
@@ -144,11 +150,11 @@ export function LandingPage({ user }: { user: User | null }) {
 
         <section id="agents" className="lp-w lp-section">
           <div className="lp-head">
-            <h2>Your agent gets the reasons. Your code stays where it is.</h2>
+            <h2>What your coding agent will be able to read</h2>
             <p className="lp-lede">
-              Coming in v0.5. Claude Code, Cursor and Antigravity will read a round over MCP and
-              write back what they did. Until then, “Copy for Claude Code” gives them the same text
-              with one shortcut.
+              From v0.5, Claude Code, Cursor and Antigravity read a round over MCP and write back
+              what they did. The useful half is here today: “Copy for agent” puts the same round on
+              your clipboard.
             </p>
           </div>
           <AgentBoundary />
@@ -158,8 +164,8 @@ export function LandingPage({ user }: { user: User | null }) {
           <div className="lp-head">
             <h2>A record you can rely on later</h2>
             <p className="lp-lede">
-              The most important rules are part of the database, so a mistake in the app cannot get
-              past them.
+              The rules that matter most are constraints in Postgres, so a mistake in the app cannot
+              get past them.
             </p>
           </div>
           <div className="lp-proof">
@@ -190,7 +196,7 @@ export function LandingPage({ user }: { user: User | null }) {
         <section className="lp-w lp-final">
           <h2>{user ? "Pick up where you left off" : "Open the demo and look around"}</h2>
           <div className="lp-actions">
-            {mainButton("Open the live demo", "lp-big")}
+            {mainButton("end", "lp-big")}
             {!user && (
               <Link className="btn btn-secondary lp-big" to="/signup">
                 Create an account

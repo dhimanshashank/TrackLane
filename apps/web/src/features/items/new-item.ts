@@ -59,24 +59,29 @@ export function suggestBranch(title: string, type: IterationType, clickup: strin
   return `${BRANCH_PREFIX[type]}/${task ? `${task}-` : ""}${name}`;
 }
 
-// What the branch field shows and what the person typed in it.
+// What the branch field shows. The name follows the title, but only when there is a repository to
+// link it to. Without one the name is a placeholder: a filled field must never be dropped.
 export function shownBranch(form: NewItemForm) {
-  return form.branch ?? suggestBranch(form.title, form.type, form.clickup);
+  if (form.branch !== null) return form.branch;
+  return form.repo.trim() ? suggestBranch(form.title, form.type, form.clickup) : "";
 }
 
-// What is saved. The API needs a repository with every branch. A branch that only follows the
-// title (never edited) is dropped while there is no repository. An edited branch is not dropped
-// silently: validateNewItem asks for the repository.
+export function branchPlaceholder(form: NewItemForm) {
+  return suggestBranch(form.title, form.type, form.clickup) || "feat/short-name";
+}
+
+// What is saved is what the field shows. The API needs a repository with every branch, and
+// validateNewItem asks for it.
 export function branchToSave(form: NewItemForm) {
-  if (form.branch === null && !form.repo.trim()) return "";
   return shownBranch(form).trim();
 }
 
 // The note under the branch field.
 export function branchHint(form: NewItemForm) {
-  if (form.branch !== null) return "Edited";
-  if (shownBranch(form) && !form.repo.trim()) return "Add a repository to save it";
-  return "From the title";
+  if (!form.repo.trim()) {
+    return form.branch?.trim() ? "Enter a repository to link it" : "Optional. Needs a repository";
+  }
+  return form.branch === null ? "From the title" : "Edited";
 }
 
 // One stage per line. Blank lines are not stages.
@@ -96,7 +101,7 @@ export function validateNewItem(form: NewItemForm): NewItemErrors {
 
   const branch = branchToSave(form);
   if (branch.length > MAX_BRANCH) errors.branch = `Use at most ${MAX_BRANCH} characters.`;
-  if (branch && !form.repo.trim()) errors.repo = "Add the repository for this branch.";
+  if (branch && !form.repo.trim()) errors.repo = "Enter a repository to link this branch.";
   if (form.repo.trim().length > MAX_BRANCH) errors.repo = `Use at most ${MAX_BRANCH} characters.`;
 
   if (form.clickup.trim().length > MAX_CLICKUP) {

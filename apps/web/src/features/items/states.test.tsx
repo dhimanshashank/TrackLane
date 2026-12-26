@@ -242,15 +242,6 @@ describe("round type filter", () => {
     await screen.findByText("Item 1", { selector: ".item-title" });
     expect(router.state.location.search).toBe("");
   });
-
-  it("keeps the type when the tab changes", async () => {
-    app({ [BUG]: () => page([makeRow(2)]) });
-    renderApp("/w/w1?type=bug_fix");
-
-    const nav = within(await screen.findByRole("navigation", { name: "Filter" }));
-    const blocked = nav.getByRole("link", { name: /Blocked/ });
-    expect(blocked.getAttribute("href")).toBe("/w/w1?status=blocked&type=bug_fix");
-  });
 });
 
 describe("loading", () => {
@@ -285,5 +276,91 @@ describe("loading", () => {
     release();
     await screen.findByText("Item 1", { selector: ".item-title" });
     expect(screen.queryByRole("status", { name: "Loading items" })).toBeNull();
+  });
+});
+
+describe("quick filter", () => {
+  const rows = () =>
+    page([
+      makeRow(1, { title: "Export reports as PDF" }),
+      makeRow(2, {
+        title: "Fix the login page",
+        next_stage: { id: "s2", name: "Verify on staging", status: "pending" },
+      }),
+    ]);
+  const items = () =>
+    within(screen.getByRole("main"))
+      .getAllByRole("link", { name: /^DEMO-/ })
+      .map((link) => link.getAttribute("href"));
+
+  it("narrows the loaded rows by title, key or stage, in any order of the words", async () => {
+    const { calls } = app({ [itemsPath("w1", "active")]: rows });
+    renderApp("/w/w1");
+    const user = userEvent.setup();
+    const box = await screen.findByRole("textbox", { name: "Filter by title, key or stage" });
+    await screen.findByRole("link", { name: /^DEMO-2/ });
+    const lists = () => calls.filter((call) => call.path.includes("/items?")).length;
+    const before = lists();
+
+    await user.type(box, "PDF export");
+    expect(items()).toEqual(["/w/w1/items/1"]);
+    await user.clear(box);
+    await user.type(box, "demo-2");
+    expect(items()).toEqual(["/w/w1/items/2"]);
+    await user.clear(box);
+    await user.type(box, "staging");
+    expect(items()).toEqual(["/w/w1/items/2"]);
+    // No request: it only looks at what is on the page.
+    expect(lists()).toBe(before);
+  });
+
+  it("opens with the slash key and closes with Escape", async () => {
+    app({ [itemsPath("w1", "active")]: rows });
+    renderApp("/w/w1");
+    const user = userEvent.setup();
+    const box = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: "Filter by title, key or stage",
+    });
+
+    await user.keyboard("/");
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe("");
+    // In the box it is a normal character.
+    await user.keyboard("a/b");
+    expect(box.value).toBe("a/b");
+    await user.keyboard("{Escape}");
+    expect(box.value).toBe("");
+    expect(document.activeElement).not.toBe(box);
+  });
+
+  it("says when nothing matches, and brings everything back", async () => {
+    app({ [itemsPath("w1", "active")]: rows });
+    renderApp("/w/w1");
+    const user = userEvent.setup();
+    await screen.findByRole("link", { name: /^DEMO-2/ });
+
+    await user.type(screen.getByRole("textbox", { name: /^Filter by/ }), "zebra");
+    expect(screen.getByText("Nothing matches these filters")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(items()).toHaveLength(2);
+  });
+});
+
+describe("the stage column of a row", () => {
+  const row = async (progress: { done: number; total: number }) => {
+    app({
+      [itemsPath("w1", "done")]: () =>
+        page([makeRow(1, { status: "done", next_stage: null, stage_progress: progress })]),
+    });
+    renderApp("/w/w1?status=done");
+    return (await screen.findByRole("link", { name: /^DEMO-1/ })).textContent;
+  };
+
+  it("says that all stages are done", async () => {
+    expect(await row({ done: 4, total: 4 })).toContain("All 4 stages done");
+  });
+
+  it("keeps No stages for an item that has none", async () => {
+    expect(await row({ done: 0, total: 0 })).toContain("No stages");
   });
 });

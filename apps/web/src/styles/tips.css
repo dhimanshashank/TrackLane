@@ -1,0 +1,27 @@
+.tip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--tl-border-strong, var(--tl-border));
+  border-radius: var(--tl-radius-badge);
+  background: var(--tl-elevated);
+  box-shadow: var(--tl-shadow-overlay);
+  color: var(--tl-ink);
+  font-size: 12px;
+  line-height: 17px;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+
+.tip[data-open] {
+  animation: tip-in var(--tl-dur-press) var(--tl-ease-out);
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { User } from "../../api/auth";
 import { SkeletonLines } from "../../components/Skeleton";
+import { accountLine, DEMO_ACCOUNT, isDemoUser } from "../../lib/demo";
 import { useDocumentTitle } from "../../lib/document-title";
 import { useSidebarSlim } from "../../lib/sidebar";
 import { useTheme } from "../../lib/theme";
@@ -35,7 +36,8 @@ export function SettingsPage() {
       <h1>Settings</h1>
       <DetailsSection user={user} />
       <PreferencesSection />
-      <SecuritySection />
+      {/* A demo has no password that the visitor knows. */}
+      {!isDemoUser(user) && <SecuritySection />}
       <WorkspaceSection />
       <MembersSection user={user} />
     </div>
@@ -189,17 +191,23 @@ function DetailsSection({ user }: { user: User }) {
             onChange={(event) => touch(setLast)(event.target.value)}
           />
         </div>
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          value={email}
-          hint="You sign in with it. Nobody else sees it until teams arrive in v1.0."
-          error={note("email")}
-          onChange={(event) => touch(setEmail)(event.target.value)}
-        />
+        {isDemoUser(user) ? (
+          <p className="k2 demo-account">
+            {DEMO_ACCOUNT}. To keep your work, create an account of your own.
+          </p>
+        ) : (
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            value={email}
+            hint="You sign in with it. Nobody else sees it until invites arrive in a later version."
+            error={note("email")}
+            onChange={(event) => touch(setEmail)(event.target.value)}
+          />
+        )}
         {emailChanged && (
           <PasswordField
             label="Current password"
@@ -248,6 +256,7 @@ function Choice<T extends string>({
 const SHORTCUTS: [string, string[]][] = [
   ["Open search and commands", ["Ctrl", "K"]],
   ["New work item", ["N"]],
+  ["Filter the list", ["/"]],
   ["Close a panel or menu", ["Esc"]],
 ];
 
@@ -552,7 +561,7 @@ function MembersSection({ user }: { user: User }) {
               </span>
               <span className="member-name">
                 {name}
-                {mine && <span className="k3">{user.email}</span>}
+                {mine && <span className="k3">{accountLine(user)}</span>}
               </span>
               <span className="tag">{member.role}</span>
               <span className="k3">Since {formatDayYear(member.joined_at)}</span>
@@ -561,7 +570,7 @@ function MembersSection({ user }: { user: User }) {
         })}
       </ul>
       <p className="k3 account-note">
-        Invites come with teams in v1.0. Owners manage the workspace. Members read and write items.
+        Invites come in a later version. Owners manage the workspace. Members read and write items.
       </p>
     </Section>
   );

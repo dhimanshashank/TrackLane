@@ -4,9 +4,17 @@ import { ITERATION } from "./iterations";
 export function RoundMark({ row }: { row: WorkItemRow }) {
   const current = row.current_iteration;
   if (!current) return null;
-  const tone = ITERATION[current.type].tone;
+  const { tone, label } = ITERATION[current.type];
   return (
-    <span className="round-mark" aria-hidden="true">
+    <span
+      className="round-mark"
+      aria-hidden="true"
+      data-tip={
+        current.position > 1
+          ? `Round ${current.position}, ${label}. A dot for each earlier round`
+          : `Round 1, ${label}`
+      }
+    >
       {Array.from({ length: current.position - 1 }, (_, i) => (
         <i key={i} className="round-dot" />
       ))}

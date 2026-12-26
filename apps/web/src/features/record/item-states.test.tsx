@@ -50,7 +50,7 @@ describe("local drafts", () => {
     const first = renderApp("/w/w1/items/14");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: /Decision/ }));
+    await user.click(await screen.findByRole("button", { name: /Decision$/ }));
     await user.type(await box(), "Retry three times");
     expect(JSON.parse(sessionStorage.getItem("tl-draft:w1:14")!)).toEqual({
       kind: "decision",
@@ -61,7 +61,7 @@ describe("local drafts", () => {
 
     renderApp("/w/w1/items/14");
     expect((await box()).value).toBe("Retry three times");
-    expect(screen.getByRole("button", { name: /Decision/, pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Decision$/, pressed: true })).toBeTruthy();
   });
 
   it("keeps a draft per item", async () => {

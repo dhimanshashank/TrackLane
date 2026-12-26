@@ -177,3 +177,12 @@
     animation: none;
   }
 }
+
+/* The fields are close together here, so a note must be nearer to its own field than to the next. */
+.drawer .field {
+  padding-bottom: 34px;
+}
+
+.drawer .field-note {
+  bottom: 12px;
+}

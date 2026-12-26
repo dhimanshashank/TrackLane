@@ -38,7 +38,7 @@
   font-size: 32px;
   line-height: 38px;
   font-weight: 600;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -135,6 +135,45 @@
   align-items: end;
   padding-top: 72px;
   padding-bottom: 52px;
+}
+
+/* Hairlines behind the hero: a grid that fades out before the text, and a line that runs under the
+   headline and turns down into the side column of the sample record (288px wide, see .lp-record). */
+@media (min-width: 1181px) {
+  .lp-hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .lp-hero::before,
+  .lp-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .lp-hero::before {
+    inset: 0 0 45% 50%;
+    background:
+      linear-gradient(var(--tl-border) 1px, transparent 1px) 0 -1px / 96px 96px,
+      linear-gradient(90deg, var(--tl-border) 1px, transparent 1px) -1px 0 / 96px 96px;
+    mask:
+      linear-gradient(90deg, transparent, #000 60%, transparent),
+      linear-gradient(#000 30%, transparent);
+    mask-composite: intersect;
+  }
+
+  .lp-hero::after {
+    right: 319px;
+    bottom: 0;
+    left: 32px;
+    height: 26px;
+    border: solid var(--tl-border-strong);
+    border-width: 1px 1px 0 0;
+    border-top-right-radius: 14px;
+    mask: linear-gradient(90deg, transparent, #000 70%);
+  }
 }
 
 .lp h1 {
@@ -527,19 +566,70 @@ button.lp-round {
 .lp-lineage {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: solid var(--tl-border);
-  border-width: 1px 0;
+  border-bottom: 1px solid var(--tl-border);
 }
 
+/* The space at the top is the place of the rail: its centre is 6px down, and the square of the
+   open round is level with the first line of text. */
 .lp-lineage > div {
+  position: relative;
   min-width: 0;
-  padding: 20px 16px 24px 20px;
-  border-left: 1px solid var(--tl-border);
+  padding: 25px 16px 24px 20px;
+}
+
+.lp-lineage > div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 0;
+  width: 1px;
+  background: var(--tl-border);
+}
+
+.lp-lineage > div:first-child::before {
+  display: none;
+}
+
+.lp-lineage-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 2px;
+  background: var(--rail);
+}
+
+.lp-lineage-rail::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  background: var(--rail);
+  border: 2px solid var(--tl-bg);
+  border-radius: 50%;
+}
+
+.lp-lineage > div:first-child .lp-lineage-rail::after {
+  left: -2px;
+}
+
+.lp-lineage-open::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 7px 0 0;
+  background: var(--tl-rail);
+}
+
+.lp-lineage-open .lp-round-head {
+  padding-left: 9px;
 }
 
 .lp-lineage > div:first-child {
   padding-left: 0;
-  border-left: 0;
 }
 
 .lp .lp-lineage-type {
@@ -1235,14 +1325,50 @@ button.lp-round {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lp-lineage > div,
-  .lp-lineage > div:first-child {
-    padding: 18px 0;
-    border-left: 0;
+  /* One column: the rounds follow each other down the page, so the rail turns with them. */
+  .lp-lineage {
+    border-bottom: 0;
   }
 
-  .lp-lineage > div + div {
-    border-top: 1px solid var(--tl-border);
+  .lp-lineage > div,
+  .lp-lineage > div:first-child {
+    padding: 0 0 24px 28px;
+  }
+
+  .lp-lineage > div::before,
+  .lp-lineage-open::after,
+  .lp-lineage .lp-drop {
+    display: none;
+  }
+
+  .lp-lineage-rail {
+    left: 5px;
+    right: auto;
+    top: 11px;
+    bottom: -11px;
+    width: 2px;
+    height: auto;
+  }
+
+  .lp-lineage-rail::after,
+  .lp-lineage > div:first-child .lp-lineage-rail::after {
+    left: -4px;
+    top: -5px;
+  }
+
+  .lp-lineage-open .lp-round-head {
+    padding-left: 0;
+  }
+
+  .lp-lineage-open .lp-round-head::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    background: var(--tl-bug);
+    border-radius: 2.6px;
   }
 
   .lp-lead,

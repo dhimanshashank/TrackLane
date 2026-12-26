@@ -196,3 +196,63 @@ describe("the demo strip", () => {
     expect(calls.some((c) => c.path === "/auth/logout")).toBe(true);
   });
 });
+
+describe("the demo account", () => {
+  const LINE = "Demo workspace · Expires in 24h";
+  const demoApp = () =>
+    mockFetch({
+      "GET /auth/me": () => json(200, { user: VISITOR }),
+      "GET /workspaces": () => json(200, { workspaces: [WORKSPACE] }),
+      ...shellMocks(),
+      "GET /workspaces/w1/members": () =>
+        json(200, {
+          members: [
+            {
+              user_id: "u9",
+              first_name: "Demo",
+              last_name: null,
+              role: "owner",
+              joined_at: "2026-12-01T10:00:00.000Z",
+            },
+          ],
+        }),
+      "GET /me/activity": () =>
+        json(200, { totals: { entries: 0, by_kind: {}, since: null }, open_items: [], recent: [] }),
+      "GET /auth/sessions": () => json(200, { sessions: [] }),
+    });
+
+  it.each(["/w/w1", "/w/w1/profile", "/w/w1/settings"])(
+    "never shows its made-up address on %s",
+    async (path) => {
+      demoApp();
+      renderApp(path);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: /^Account:/ }));
+
+      expect(screen.getAllByText(LINE, { exact: false }).length).toBeGreaterThan(0);
+      expect(document.body.innerHTML).not.toContain("sandbox.tracklane.invalid");
+    },
+  );
+
+  it("has no email field and no password section in Settings", async () => {
+    demoApp();
+    renderApp("/w/w1/settings");
+
+    expect(await screen.findByRole("heading", { name: "Details" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Email" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Security" })).toBeNull();
+  });
+});
+
+describe("a forgotten password", () => {
+  it("leads to a person, and does not promise a reset", async () => {
+    mockFetch({ "GET /auth/me": signedOut });
+    renderApp("/signin");
+
+    await userEvent.setup().click(await screen.findByText("Forgot password?"));
+    expect(screen.getByText(/There is no automatic reset yet/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "contact@shashankdhiman.in" }).getAttribute("href"),
+    ).toBe("mailto:contact@shashankdhiman.in?subject=TrackLane%20password");
+  });
+});

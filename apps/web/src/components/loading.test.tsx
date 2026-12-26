@@ -124,6 +124,26 @@ describe("the first-load screen", () => {
     expect(boot.hidden).toBe(true);
   });
 
+  it("leaves the page from the build on screen until React has drawn the same page", async () => {
+    // "/" and "/privacy" come with their content (scripts/prerender.mjs), and #boot hidden.
+    const boot = putBoot();
+    boot.hidden = true;
+    const early = document.createElement("div");
+    early.id = "prerender";
+    document.body.append(early);
+    const session = gate(() => apiError(401, "UNAUTHENTICATED", "Login required"));
+    mockFetch({ "GET /auth/me": session.handler });
+
+    renderApp("/");
+    appStarted();
+    expect(early.isConnected).toBe(true);
+    expect(boot.hidden).toBe(true);
+    await session.open();
+    await screen.findByRole("heading", { level: 1 });
+    expect(early.isConnected).toBe(false);
+    expect(boot.hidden).toBe(true);
+  });
+
   it("says that it is still loading after five seconds", () => {
     vi.useFakeTimers();
     try {
@@ -243,7 +263,7 @@ describe("small loaders", () => {
   it("says that a slow copy is running, and does not start it twice", async () => {
     app();
     renderApp("/w/w1/items/14");
-    const button = await screen.findByRole("button", { name: "Copy for Claude Code" });
+    const button = await screen.findByRole("button", { name: "Copy for agent" });
     const log = gate(() => json(200, { items: [], next_cursor: null }));
     const { calls } = app({ [streamPath("w1", 14, 1, "log")]: log.handler });
 

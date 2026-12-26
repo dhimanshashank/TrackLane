@@ -153,11 +153,19 @@ describe("the demo buttons", () => {
     await headline();
 
     const person = userEvent.setup();
-    await person.click(screen.getByRole("button", { name: "Open live demo" }));
-    const opening = await screen.findAllByRole<HTMLButtonElement>("button", {
-      name: "Opening the demo",
-    });
-    expect(opening.map((button) => button.disabled)).toEqual([true, true, true]);
+    const all = screen.getAllByRole<HTMLButtonElement>("button", { name: "Open the live demo" });
+    expect(all).toHaveLength(3);
+    await person.click(all[1]!);
+    // Only the clicked one says that it works. The others wait, so nobody opens a second demo.
+    await waitFor(() =>
+      expect(all.map((button) => button.textContent)).toEqual([
+        "Open the live demo",
+        "Opening the demo",
+        "Open the live demo",
+      ]),
+    );
+    expect(all.map((button) => button.disabled)).toEqual([true, true, true]);
+    expect(all.map((button) => button.dataset.busy)).toEqual([undefined, "true", undefined]);
 
     user = VISITOR;
     answer(json(201, { user: VISITOR, workspace: WORKSPACE }));

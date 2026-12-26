@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-  <style>
-    :root { color: #0f172a; }
-    @media (prefers-color-scheme: dark) { :root { color: #f4f4f5; } }
-  </style>
-  <path d="M4 7h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
-  <circle cx="6" cy="7" r="2.2" fill="currentColor" opacity="0.6"/>
-  <circle cx="12" cy="7" r="2.2" fill="currentColor"/>
-  <path d="M12 7v8.5a2.5 2.5 0 0 0 2.5 2.5H19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-  <rect x="16.5" y="15.2" width="5.2" height="5.2" rx="1.4" fill="#38BDF8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="8" fill="#0B0C0F"/>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+  <path d="M6.5 11H25.5" stroke="#F4F4F5" stroke-opacity="0.28" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="9.5" cy="11" r="2.2" fill="#8C8C92"/>
+  <circle cx="16" cy="11" r="2.3" fill="#F4F4F5"/>
+  <path d="M16 11V19.2C16 20.75 17.25 22 18.8 22H22.5" stroke="#F4F4F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20.2" y="19.2" width="5.6" height="5.6" rx="1.6" fill="#38BDF8"/>
 </svg>

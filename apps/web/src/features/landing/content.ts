@@ -43,7 +43,7 @@ export const CHAPTERS = [
 export const PROOF = [
   {
     name: "One open round, always",
-    text: "Two requests can race. Postgres lets one through.",
+    text: "If two requests race to open a round, Postgres lets one of them through.",
     code: "create unique index\n  iterations_one_open_per_item\non iterations (work_item_id)\nwhere closed_at is null",
   },
   {
@@ -58,7 +58,7 @@ export const PROOF = [
   },
   {
     name: "References, not code",
-    text: "TrackLane keeps branch names, commit ids and merge request numbers. Never source code or diffs.",
+    text: "TrackLane stores branch names, commit ids and merge request numbers. It never asks for source code or diffs.",
     code: "insert into git_refs\n  (kind, repo, ref)\nvalues ('commit',\n  'reports-api', 'a41c9e2')",
   },
 ];
@@ -74,5 +74,5 @@ export const ROADMAP: { version: string; what: string; when?: string }[] = [
   { version: "v0.3", what: "ClickUp and GitLab" },
   { version: "v0.4", what: "Live updates" },
   { version: "v0.5", what: "Agents over MCP" },
-  { version: "v1.0", what: "Teams" },
+  { version: "v1.0", what: "AI summaries" },
 ];

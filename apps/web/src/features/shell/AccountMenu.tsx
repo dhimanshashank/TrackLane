@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router";
+import { useSidebarSlim } from "../../lib/sidebar";
 import type { User } from "../../api/auth";
 import { Menu, type MenuEntry } from "../../components/Menu";
+import { accountLine } from "../../lib/demo";
 import { useLogout } from "../auth/session";
 
 export function initials(user: Pick<User, "first_name" | "last_name">) {
@@ -17,6 +19,7 @@ type Props = { user: User; workspaceId: string; onNavigate: () => void };
 // The foot of the sidebar: who is signed in, with Profile, Settings and Sign out.
 export function AccountMenu({ user, workspaceId, onNavigate }: Props) {
   const navigate = useNavigate();
+  const [slim] = useSidebarSlim();
   const logout = useLogout();
   const go = (path: string) => () => {
     onNavigate();
@@ -24,7 +27,7 @@ export function AccountMenu({ user, workspaceId, onNavigate }: Props) {
   };
 
   const entries: MenuEntry[] = [
-    { kind: "heading", id: "email", text: user.email },
+    { kind: "heading", id: "email", text: accountLine(user) },
     { kind: "item", id: "profile", label: "Profile", onSelect: go("profile") },
     { kind: "item", id: "settings", label: "Settings", onSelect: go("settings") },
     { kind: "separator", id: "separator" },
@@ -40,7 +43,7 @@ export function AccountMenu({ user, workspaceId, onNavigate }: Props) {
         className="account"
         triggerClassName="account-trigger"
         triggerLabel={`Account: ${fullName(user)}`}
-        triggerTip={fullName(user)}
+        triggerTip={slim ? fullName(user) : undefined}
       >
         <span className="avatar" aria-hidden="true" data-busy={logout.isPending || undefined}>
           {!logout.isPending && initials(user)}

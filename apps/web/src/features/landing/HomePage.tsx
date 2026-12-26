@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BootScreen } from "../../components/BootScreen";
+import { HOME_TITLE, useFullTitle } from "../../lib/document-title";
 import { useDelayed } from "../../lib/use-delayed";
 import { useForgetLastPerson } from "../auth/guards";
 import { useSession } from "../auth/session";
@@ -15,6 +16,7 @@ export function HomePage() {
   // person. After that the page shows without an answer: it must not wait for a slow or dead API.
   const slow = useDelayed(session.isPending, 400);
   useForgetLastPerson(session.data === null);
+  useFullTitle(HOME_TITLE);
 
   if (session.isPending && !slow) return <BootScreen />;
   return (

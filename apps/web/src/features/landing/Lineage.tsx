@@ -12,7 +12,20 @@ export function Lineage() {
           const { label, tone } = ITERATION[round.type];
           const next = ROUNDS[index + 1];
           return (
-            <div key={round.n}>
+            <div key={round.n} className={round.open ? "lp-lineage-open" : undefined}>
+              {/* The rail of the product, across the four columns and down into the open one. */}
+              {round.open ? (
+                <svg className="lp-drop" viewBox="0 0 32 44" aria-hidden="true">
+                  <path d="M0 6H12A5 5 0 0 1 17 11V33" stroke={`var(--tl-${tone})`} />
+                  <rect x="12" y="31" width="10" height="10" rx="2.6" fill={`var(--tl-${tone})`} />
+                </svg>
+              ) : (
+                <span
+                  className="lp-lineage-rail"
+                  aria-hidden="true"
+                  style={{ "--rail": `var(--tl-${tone})` } as React.CSSProperties}
+                />
+              )}
               <p className="lp-round-head tl-mono">
                 <span className="lp-round-n">R{round.n}</span>
                 <span className="k3">{round.open ? "open" : "closed"}</span>

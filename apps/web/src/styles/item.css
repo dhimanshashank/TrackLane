@@ -67,10 +67,10 @@
 .item-title-row h1,
 .item-head h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   line-height: 32px;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -85,46 +85,176 @@
   gap: 4px 20px;
 }
 
-/* Rounds, oldest first. A closed round is a quieter card than the open one. */
+/* Rounds, oldest first, hanging from the pass rail. The rail has no gaps, so the columns touch
+   and the space between the cards is a margin of the card. */
 .pipe {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(180px, 280px);
-  gap: 8px;
+  grid-auto-columns: minmax(188px, 288px);
+  margin-right: -8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.pipe::-webkit-scrollbar {
+  display: none;
 }
 
 .pipe-round {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 10px 12px;
+  padding: 18px 0 0;
   text-align: left;
-  background: var(--tl-surface);
+  background: none;
   color: var(--tl-ink);
-  border: 1px solid var(--tl-border);
-  border-radius: var(--tl-radius-control);
+  border: 0;
   font: inherit;
   cursor: pointer;
+  scroll-snap-align: start;
 }
 
-.pipe-round[aria-pressed="true"] {
-  border-color: var(--tl-border-strong);
+.pipe-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin-right: 8px;
+  padding: 10px 12px;
+  background: var(--tl-rail);
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-control);
+  transition: background-color 140ms ease;
+}
+
+.pipe-round:hover .pipe-card {
+  background: var(--tl-surface);
+}
+
+.pipe-round[aria-pressed="true"] .pipe-card {
   background: var(--tl-elevated);
+  border-color: var(--tl-border-strong);
+  box-shadow: var(--tl-highlight);
 }
 
-.pipe-round[data-open="false"] {
+.pipe-round:focus-visible {
+  outline: none;
+}
+
+.pipe-round:focus-visible .pipe-card {
+  outline: 2px solid var(--tl-ink-2);
+  outline-offset: -1px;
+}
+
+.pipe-round[data-open="false"][aria-pressed="false"] {
   color: var(--tl-ink-2);
 }
 
-.pipe-head,
-.pipe-type {
+/* The rail of a closed round: a line across its column and a dot over its card. */
+.pass-rail {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--pass);
+}
+
+.pass-rail::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 14px;
+  width: 10px;
+  height: 10px;
+  background: var(--pass);
+  border: 2px solid var(--tl-bg);
+  border-radius: 50%;
+}
+
+/* The work is done: the line ends at the dot of the last round. */
+.pipe-round:last-child .pass-rail {
+  right: auto;
+  width: 19px;
+}
+
+.pass-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 40px;
+  height: 46px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pass-drop path {
+  fill: none;
+  stroke: var(--pass);
+  stroke-width: 2;
+}
+
+.pass-drop rect {
+  fill: var(--pass);
+}
+
+/* Room for the square of the open round. */
+.pipe-round[data-open="true"] .pipe-head {
+  padding-left: 18px;
+}
+
+.pass-init {
+  --pass: var(--tl-init);
+}
+
+.pass-ui {
+  --pass: var(--tl-ui);
+}
+
+.pass-imp {
+  --pass: var(--tl-imp);
+}
+
+.pass-bug {
+  --pass: var(--tl-bug);
+}
+
+.pass-req {
+  --pass: var(--tl-req);
+}
+
+.tone-text-init {
+  color: var(--tl-init-text);
+}
+
+.tone-text-ui {
+  color: var(--tl-ui-text);
+}
+
+.tone-text-imp {
+  color: var(--tl-imp-text);
+}
+
+.tone-text-bug {
+  color: var(--tl-bug-text);
+}
+
+.tone-text-req {
+  color: var(--tl-req-text);
+}
+
+.pipe-head {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
+}
+
+.pipe-type {
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .pipe-summary {
@@ -133,10 +263,61 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 13px;
+  line-height: 18px;
 }
 
 .pipe-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
   font-size: 12px;
+  white-space: nowrap;
+}
+
+/* The strip fades where more rounds wait. The scroll position itself drives it, so a browser
+   without scroll timelines shows plain edges. */
+@supports (animation-timeline: scroll()) {
+  @property --fade-left {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --fade-right {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  .pipe {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-left),
+      #000 calc(100% - var(--fade-right)),
+      transparent
+    );
+    animation: pipe-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  @keyframes pipe-fade {
+    from {
+      --fade-left: 0px;
+      --fade-right: 28px;
+    }
+    12%,
+    88% {
+      --fade-left: 28px;
+      --fade-right: 28px;
+    }
+    to {
+      --fade-left: 28px;
+      --fade-right: 0px;
+    }
+  }
 }
 
 .brief {
@@ -271,6 +452,12 @@
   flex-wrap: wrap;
 }
 
+.composer-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .composer-check {
   display: flex;
   align-items: center;
@@ -353,11 +540,11 @@
 
 .stage {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 36px;
+  min-height: 38px;
   padding: 6px 16px;
   text-align: left;
   background: transparent;
@@ -374,6 +561,73 @@
 
 .stage-new {
   display: block;
+}
+
+.stage-item {
+  position: relative;
+}
+
+/* The row says what a click does while the pointer or the focus is on it. */
+.stage-next {
+  display: none;
+  color: var(--tl-ink);
+  white-space: nowrap;
+}
+
+.stage-state {
+  justify-self: end;
+  text-align: right;
+}
+
+.stage:not(:disabled):hover,
+.stage:not(:disabled):focus-visible {
+  background: var(--tl-hover);
+}
+
+.stage:not(:disabled):is(:hover, :focus-visible) .stage-now {
+  display: none;
+}
+
+.stage:not(:disabled):is(:hover, :focus-visible) .stage-next {
+  display: inline;
+}
+
+.stage:not(:disabled):hover .stage-box {
+  border-color: var(--tl-ink);
+}
+
+/* Room for the block button at the end of the row. */
+.stage-item:has(.stage-block) .stage {
+  padding-right: 44px;
+}
+
+.stage-block {
+  position: absolute;
+  top: 1px;
+  right: 8px;
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  width: 28px;
+  height: 28px;
+  margin: auto 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--tl-radius-badge);
+  color: var(--tl-ink-3);
+  cursor: pointer;
+}
+
+.stage-block svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.stage-block:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--tl-bug-bg);
+  color: var(--tl-bug-text);
 }
 
 .stage-box {
@@ -579,11 +833,45 @@
   gap: 8px;
 }
 
-.briefing {
+.briefing,
+.brief-cells {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 8px 0 16px;
+}
+
+.brief-cells {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+/* What this round does not have yet, in one line. */
+.brief-bar {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-control);
+  font-size: 13px;
+}
+
+.brief-bar > * + *::before {
+  content: "·";
+  margin: 0 8px;
+}
+
+.brief-add {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--tl-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.brief-add:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .brief-cell {
@@ -593,22 +881,12 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--tl-border);
-  border-left: 2px solid var(--tl-imp);
   border-radius: var(--tl-radius-control);
   background: var(--tl-surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.brief-cell[data-tone="blocker"] {
-  border-left-color: var(--tl-bug);
-}
-
-.brief-cell[data-empty="true"] {
-  border-left-color: var(--tl-border);
-  color: var(--tl-ink-3);
 }
 
 .brief-cell:hover {
@@ -619,7 +897,11 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  color: var(--tl-ink-2);
+  color: var(--tl-imp-text);
+}
+
+.brief-cell[data-tone="blocker"] .brief-label {
+  color: var(--tl-bug-text);
 }
 
 .brief-text {
@@ -650,11 +932,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 8px;
   padding: 12px;
   border: 1px solid var(--tl-border);
   border-radius: var(--tl-radius-control);
-  background: var(--tl-surface);
+  background: var(--tl-elevated);
+}
+
+/* On a phone the note takes its own line, above the buttons. */
+@media (max-width: 640px) {
+  .gitref-form .panel-actions {
+    flex-wrap: wrap;
+  }
+
+  .gitref-form .panel-actions > :not(button) {
+    flex: 1 0 100%;
+  }
 }
 
 .gitref-fields {
@@ -714,8 +1006,11 @@
 }
 
 .lineage {
-  margin-left: auto;
-  padding-right: 8px;
+  white-space: nowrap;
+}
+
+.stage-name:not(:has(~ .lineage)) {
+  grid-column: 2 / span 2;
 }
 
 .packet {
@@ -734,12 +1029,6 @@
 
 .packet-key {
   margin-left: 8px;
-}
-
-@media (max-width: 640px) {
-  .briefing {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* An empty round asks four questions. A lost connection keeps the text. */
@@ -783,7 +1072,37 @@
   margin: 0 0 4px;
 }
 
-/* Seven filters do not fit in one row on a phone. */
+/* Five filters do not fit in one row on a phone. */
 .feed-filters {
   flex-wrap: wrap;
+}
+
+/* A phone: the three actions get their own row, each on one line. */
+@media (max-width: 640px) {
+  .item-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .item-actions .btn {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .stage-block {
+    width: 36px;
+    height: 36px;
+    right: 4px;
+  }
+
+  .stage {
+    min-height: 44px;
+  }
+
+  .pipe {
+    grid-auto-columns: minmax(212px, 1fr);
+  }
 }

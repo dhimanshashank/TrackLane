@@ -1,10 +1,12 @@
-import { Link, useLocation, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import type { IterationType } from "../../api/work-items";
+import { Icon } from "../../components/Icon";
 import { useDelayed } from "../../lib/use-delayed";
 import { Banner } from "../auth/Banner";
 import { useDocumentTitle } from "../../lib/document-title";
 import { useWorkspace } from "../shell/workspace-context";
-import { groupRows, parseFilter, TABS, tabCount, tabPath } from "./helpers";
+import { findRows, groupRows, parseFilter, TABS } from "./helpers";
 import { FirstItem } from "./FirstItem";
 import { ITERATION, ITERATION_TYPES } from "./iterations";
 import { ItemRow } from "./ItemRow";
@@ -17,11 +19,6 @@ const EMPTY_TEXT = {
   done: "Nothing is done yet.",
 } as const;
 
-// The round type stays when the tab changes: it is a filter of the list, not of one tab.
-function withType(path: string, type: string | undefined) {
-  return type ? `${path}${path.includes("?") ? "&" : "?"}type=${type}` : path;
-}
-
 // The new item drawer sends the number of the item it made, so its row can show itself.
 function freshNumber(state: unknown) {
   if (typeof state !== "object" || state === null || !("fresh" in state)) return undefined;
@@ -32,7 +29,7 @@ export function ItemListPage() {
   const workspace = useWorkspace();
   const [params, setParams] = useSearchParams();
   const fresh = freshNumber(useLocation().state);
-  // The tab is in the URL: Back works, a link can be shared, a reload keeps the tab.
+  // The view is in the URL (the sidebar links to it): Back works, and a reload keeps it.
   const filter = parseFilter(params.get("status"));
   const rawType = params.get("type");
   const type = ITERATION_TYPES.find((id) => id === rawType);
@@ -44,17 +41,43 @@ export function ItemListPage() {
     counts.data !== undefined &&
     counts.data.in_progress + counts.data.blocked + counts.data.done === 0;
 
-  const clearType = () => {
+  const [find, setFind] = useState("");
+  const findRef = useRef<HTMLInputElement>(null);
+  // Another view is another list, so it starts without the words of the last one.
+  useEffect(() => setFind(""), [filter]);
+
+  // "/" goes to the filter, unless the person is typing somewhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
+      if (!findRef.current) return;
+      event.preventDefault();
+      findRef.current.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const clearFilters = () => {
+    setFind("");
     const next = new URLSearchParams(params);
     next.delete("type");
     setParams(next, { replace: true });
   };
 
-  const rows = items.data?.pages.flatMap((page) => page.items) ?? [];
+  const loaded = items.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = findRows(loaded, find);
   // An empty list is either a quiet day or a new workspace. Only the counts can tell, so wait for
   // them rather than show the wrong text first.
   const loading =
-    items.isPending || (rows.length === 0 && filter === "active" && !type && counts.isPending);
+    items.isPending || (loaded.length === 0 && filter === "active" && !type && counts.isPending);
   const skeleton = useDelayed(loading);
   const groups = groupRows(rows, filter);
   const title = TABS.find((tab) => tab.id === filter)?.label;
@@ -64,19 +87,7 @@ export function ItemListPage() {
     <div className="page">
       <h1>{title}</h1>
 
-      <nav className="tabs" aria-label="Filter">
-        {TABS.map((tab) => (
-          <Link
-            key={tab.id}
-            to={withType(tabPath(workspace.id, tab.id), type)}
-            aria-current={tab.id === filter ? "page" : undefined}
-          >
-            {tab.label} <span className="tl-mono k3">{tabCount(counts.data, tab.id)}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {filter === "active" && !type && (
+      {filter === "active" && !type && !find && (
         <PickUp
           workspaceId={workspace.id}
           keyPrefix={workspace.key_prefix}
@@ -86,13 +97,30 @@ export function ItemListPage() {
       )}
 
       {!(brandNew && !type) && (
-        <div className="list-filters">
-          <label className="k2" htmlFor="round-type">
-            Round type
-          </label>
+        <div className="list-tools" role="search" aria-label="Filter this list">
+          <span className="list-find">
+            <Icon name="search" />
+            <input
+              ref={findRef}
+              className="input"
+              type="text"
+              aria-label="Filter by title, key or stage"
+              aria-keyshortcuts="/"
+              autoComplete="off"
+              placeholder="Filter by title, key or stage"
+              value={find}
+              onChange={(event) => setFind(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                setFind("");
+                event.currentTarget.blur();
+              }}
+            />
+            {!find && <kbd aria-hidden="true">/</kbd>}
+          </span>
           <select
-            id="round-type"
             className="input select"
+            aria-label="Round type"
             value={type ?? ""}
             onChange={(event) => {
               const next = new URLSearchParams(params);
@@ -136,10 +164,13 @@ export function ItemListPage() {
             </button>
           </p>
         </>
-      ) : rows.length === 0 && type ? (
+      ) : rows.length === 0 && (type || loaded.length > 0) ? (
         <div className="list-empty">
-          <p>Nothing matches these filters</p>
-          <button type="button" className="btn btn-secondary" onClick={clearType}>
+          {/* The words are matched in the browser, against the pages that are loaded. */}
+          <p>
+            {items.hasNextPage ? "Nothing loaded so far matches" : "Nothing matches these filters"}
+          </p>
+          <button type="button" className="btn btn-secondary" onClick={clearFilters}>
             Clear filters
           </button>
         </div>
@@ -153,7 +184,9 @@ export function ItemListPage() {
             <h2 id={`group-${group.id}`} className="group-title">
               {group.name}
               {/* A count of the loaded rows is only right when no page is left. */}
-              {!items.hasNextPage && <span className="tl-mono k3"> {group.rows.length}</span>}
+              {!items.hasNextPage && !find.trim() && (
+                <span className="tl-mono k3"> {group.rows.length}</span>
+              )}
             </h2>
             <ul className="item-list">
               {group.rows.map((row) => (
