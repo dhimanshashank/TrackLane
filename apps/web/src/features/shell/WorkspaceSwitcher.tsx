@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router";
+import { useSidebarSlim } from "../../lib/sidebar";
 import type { Workspace } from "../../api/auth";
 import { Icon } from "../../components/Icon";
 import { Menu, type MenuEntry } from "../../components/Menu";
@@ -15,6 +16,7 @@ type Props = {
 export function WorkspaceSwitcher({ workspace, workspaces, onNew, onNavigate }: Props) {
   const navigate = useNavigate();
 
+  const [slim] = useSidebarSlim();
   const entries: MenuEntry[] = [
     { kind: "heading", id: "heading", text: "Workspaces" },
     ...workspaces.map((item): MenuEntry => ({
@@ -48,7 +50,7 @@ export function WorkspaceSwitcher({ workspace, workspaces, onNew, onNavigate }: 
       className="switcher"
       triggerClassName="switcher-trigger"
       triggerLabel={`Workspace: ${workspace.name}. Switch workspace`}
-      triggerTip={workspace.name}
+      triggerTip={slim ? workspace.name : undefined}
     >
       <PassRelayMark />
       <span className="switcher-text">

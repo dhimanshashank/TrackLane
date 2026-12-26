@@ -785,7 +785,7 @@ describe("item screen: editing an entry", () => {
   });
 });
 
-describe("item screen: copy for Claude Code", () => {
+describe("item screen: copy for agent", () => {
   it("copies the packet with the log that the server holds now", async () => {
     let copied = "";
     // user-event puts its own clipboard on navigator when it is set up, so set it up first.
@@ -802,7 +802,7 @@ describe("item screen: copy for Claude Code", () => {
     );
     renderApp("/w/w1/items/14");
 
-    await user.click(await screen.findByRole("button", { name: "Copy for Claude Code" }));
+    await user.click(await screen.findByRole("button", { name: "Copy for agent" }));
     await screen.findByRole("button", { name: "Copied" });
     expect(copied).toContain("# DEMO-14 Export reports");
     expect(copied).toContain("A decision was made");
@@ -817,7 +817,7 @@ describe("item screen: copy for Claude Code", () => {
     setup(twoRounds(), {}, { [streamPath("w1", 14, 2, "log")]: () => json(200, PAGE([])) });
     renderApp("/w/w1/items/14");
 
-    await user.click(await screen.findByRole("button", { name: "Copy for Claude Code" }));
+    await user.click(await screen.findByRole("button", { name: "Copy for agent" }));
     await screen.findByRole("button", { name: "Could not copy" });
   });
 });
@@ -826,9 +826,9 @@ describe("item screen: details", () => {
   it("puts the key and the title in the tab title, and restores it", async () => {
     setup(twoRounds());
     renderApp("/w/w1/items/14");
-    await waitFor(() => expect(document.title).toBe("DEMO-14 Export reports · Tracklane"));
+    await waitFor(() => expect(document.title).toBe("DEMO-14 Export reports · TrackLane"));
     cleanup();
-    expect(document.title).toBe("Tracklane");
+    expect(document.title).toBe("TrackLane");
   });
 
   it("moves the focus to the title after a new round starts", async () => {

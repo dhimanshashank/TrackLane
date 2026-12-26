@@ -16,6 +16,7 @@ import {
   parseStages,
   shownBranch,
   branchHint,
+  branchPlaceholder,
   validateNewItem,
   type NewItemErrors,
   type NewItemField,
@@ -162,11 +163,15 @@ export function NewItemDrawer({ workspace, open, onClose }: Props) {
             name="branch"
             mono
             value={shownBranch(form)}
-            placeholder="feat/short-name"
+            placeholder={branchPlaceholder(form)}
             autoComplete="off"
             hint={branchHint(form)}
             error={error("branch")}
-            onChange={(event) => update("branch", event.target.value, "branch")}
+            onChange={(event) => {
+              update("branch", event.target.value, "branch");
+              // The repository was only missing because of the branch.
+              if (!event.target.value.trim()) update("repo", form.repo, "repo");
+            }}
           />
           <Field
             label="Repository"

@@ -18,7 +18,7 @@ TrackLane is a work record for developers. Finished work comes back: a bug, a UI
 - A round has **stages**. Those you did not finish can be copied into the next round, marked with the round they came from.
 - You write short **log entries**: progress, decision, blocker or context.
 - **Git references** (branches, commits, merge requests) belong to the round. TrackLane stores references only, never source code or diffs.
-- **Copy for Claude Code** puts the round on your clipboard as plain text, so an AI tool starts with the reasons and not only the code.
+- **Copy for agent** puts the round on your clipboard as plain text, so an AI tool starts with the reasons and not only the code.
 
 ![A work item with two rounds, its summary, latest decision, log and stages](.github/images/item.png)
 
@@ -128,7 +128,7 @@ In the API, a request goes from the route (checks the input with Zod) to the ser
 | v0.3    | ClickUp and GitLab                |
 | v0.4    | Live updates                      |
 | v0.5    | Agents over MCP                   |
-| v1.0    | Teams                             |
+| v1.0    | AI summaries                      |
 
 ---
 

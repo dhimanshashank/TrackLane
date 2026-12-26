@@ -26,7 +26,7 @@ export function AuthLayout({
             className="icon-btn"
             onClick={toggleTheme}
             aria-label={label}
-            title={label}
+            data-tip={label}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="icon">
               <circle cx="8" cy="8" r="5.5" />

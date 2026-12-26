@@ -40,6 +40,10 @@ function subscribe(listener: () => void) {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, () => current);
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => "dark" as Theme, // the build has no browser: see src/prerender.tsx
+  );
   return [theme, () => setTheme(theme === "dark" ? "light" : "dark")] as const;
 }

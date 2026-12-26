@@ -10,6 +10,7 @@ import { DemoStrip } from "./DemoStrip";
 import { Breadcrumb } from "./Breadcrumb";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { Sidebar } from "./Sidebar";
+import { Main } from "../../components/Main";
 
 export function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
@@ -106,7 +107,7 @@ export function AppShell({ workspace, children }: { workspace: Workspace; childr
             New work item
           </button>
         </header>
-        <main className="content">{children}</main>
+        <Main className="content">{children}</Main>
       </div>
 
       <Palette

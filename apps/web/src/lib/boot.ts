@@ -5,8 +5,16 @@ let waiting = 0;
 let started = false;
 
 function sync() {
+  const ready = started && waiting === 0;
+  // "/" and "/privacy" arrive with their content (scripts/prerender.mjs). It stays on screen, in
+  // the place of #boot, until React has drawn the page.
+  const early = document.getElementById("prerender");
+  if (early) {
+    if (ready) early.remove();
+    return;
+  }
   const boot = document.getElementById("boot");
-  if (boot) boot.hidden = started && waiting === 0;
+  if (boot) boot.hidden = ready;
 }
 
 // A screen that has nothing to show yet holds #boot open. Call the result when it goes away.

@@ -1,0 +1,123 @@
+/* "MCP & agents": the context of one item on the left, how to use it on the right. */
+
+.agent-page {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 28px 40px;
+  align-items: start;
+  max-width: 1120px;
+}
+
+.agent-page > header {
+  grid-column: 1 / -1;
+  max-width: 62ch;
+}
+
+.agent-page :is(p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.agent-page :is(ul, ol) {
+  list-style: none;
+}
+
+.agent-page > header p {
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+
+.agent-page h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.agent-packet label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.agent-page .packet {
+  max-height: 460px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: var(--tl-rail);
+}
+
+.agent-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.agent-side {
+  display: grid;
+  gap: 32px;
+}
+
+.agent-steps {
+  counter-reset: step;
+}
+
+.agent-steps > li {
+  position: relative;
+  padding: 0 0 16px 32px;
+  counter-increment: step;
+}
+
+.agent-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--tl-ink-3);
+  font: 500 13px/20px var(--tl-font-mono);
+}
+
+.agent-steps dl {
+  margin-top: 12px;
+}
+
+.agent-steps dl > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--tl-border);
+}
+
+.agent-steps dt {
+  font-weight: 500;
+}
+
+.agent-later h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-later .tag {
+  margin-left: 0;
+  text-transform: none;
+}
+
+.agent-later li {
+  padding: 10px 0;
+  border-top: 1px solid var(--tl-border);
+}
+
+.agent-later ul {
+  margin-top: 12px;
+}
+
+.agent-later code {
+  color: var(--tl-mcp-text);
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .agent-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

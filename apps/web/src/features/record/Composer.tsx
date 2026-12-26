@@ -113,7 +113,7 @@ export function Composer({
   }
 
   return (
-    <form className="composer" onSubmit={submit}>
+    <div className="composer">
       <div className="composer-kinds" role="group" aria-label="Kind of entry">
         {ENTRY_KINDS.map((id, index) => (
           <button
@@ -147,59 +147,63 @@ export function Composer({
           onClose={() => setAdding(false)}
         />
       )}
-      <textarea
-        ref={textRef}
-        className="input textarea composer-text"
-        id="composer-text"
-        aria-label="Write an entry"
-        rows={3}
-        maxLength={20000}
-        value={body}
-        placeholder={ENTRY_KIND[kind].hint}
-        onKeyDown={onKeyDown}
-        onChange={(event) => {
-          setBody(event.target.value);
-          if (add.isError) add.reset();
-        }}
-      />
-      {add.isError &&
-        (add.error instanceof ApiError && add.error.code === "NETWORK" ? (
-          <div className="kept" role="alert">
-            <p>
-              <strong>Connection lost while writing</strong>
-            </p>
-            <p className="k2">
-              What you wrote is kept in this tab. It is not saved on the server yet.
-            </p>
-            <button type="button" className="btn btn-secondary" onClick={retry}>
-              Try again
-            </button>
-          </div>
-        ) : (
-          <p role="alert">{writeErrorText(add.error)}</p>
-        ))}
-      <div className="composer-foot">
-        {blockable ? (
-          <label className="k2 composer-check">
-            <input
-              type="checkbox"
-              checked={alsoBlock}
-              onChange={(event) => setAlsoBlock(event.target.checked)}
-            />
-            Also mark “{blockable.name}” as blocked
-          </label>
-        ) : (
-          <span className="k3">Cmd or Ctrl and Enter to log. 1 to 4 pick the kind.</span>
-        )}
-        <button
-          type="submit"
-          className="btn btn-secondary"
-          disabled={!trimmed || add.isPending}
-          data-busy={add.isPending || undefined}
-        >
-          {add.isPending ? "Logging" : "Log entry"}
-        </button>
-      </div>
-    </form>
+      {/* Next to the reference form, not around it: HTML does not allow a form inside a form, and
+          the inner one would reload the page. */}
+      <form className="composer-entry" onSubmit={submit}>
+        <textarea
+          ref={textRef}
+          className="input textarea composer-text"
+          id="composer-text"
+          aria-label="Write an entry"
+          rows={3}
+          maxLength={20000}
+          value={body}
+          placeholder={ENTRY_KIND[kind].hint}
+          onKeyDown={onKeyDown}
+          onChange={(event) => {
+            setBody(event.target.value);
+            if (add.isError) add.reset();
+          }}
+        />
+        {add.isError &&
+          (add.error instanceof ApiError && add.error.code === "NETWORK" ? (
+            <div className="kept" role="alert">
+              <p>
+                <strong>Connection lost while writing</strong>
+              </p>
+              <p className="k2">
+                What you wrote is kept in this tab. It is not saved on the server yet.
+              </p>
+              <button type="button" className="btn btn-secondary" onClick={retry}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <p role="alert">{writeErrorText(add.error)}</p>
+          ))}
+        <div className="composer-foot">
+          {blockable ? (
+            <label className="k2 composer-check">
+              <input
+                type="checkbox"
+                checked={alsoBlock}
+                onChange={(event) => setAlsoBlock(event.target.checked)}
+              />
+              Also mark “{blockable.name}” as blocked
+            </label>
+          ) : (
+            <span className="k3">Cmd or Ctrl and Enter to log. 1 to 4 pick the kind.</span>
+          )}
+          <button
+            type="submit"
+            className="btn btn-secondary"
+            disabled={!trimmed || add.isPending}
+            data-busy={add.isPending || undefined}
+          >
+            {add.isPending ? "Logging" : "Log entry"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

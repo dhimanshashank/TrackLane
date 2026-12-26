@@ -17,12 +17,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2 {
+  font-family: var(--tl-font-display);
+}
+
 h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 28px;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 a {

@@ -21,7 +21,7 @@ const WORKSPACES = {
   workspaces: [{ id: "w1", name: "Demo Studio", key_prefix: "DEMO", role: "owner" }],
 };
 const ITEM = "/workspaces/w1/items/14";
-const FILTERS = ["all", "log", "key", "notes", "agent", "git", "events"];
+const FILTERS = ["all", "log", "key", "git", "events"];
 
 function setup(record: ItemRecord, extra: Record<string, Handler> = {}) {
   const handlers: Record<string, Handler> = {
@@ -73,30 +73,78 @@ describe("briefing strip and filters", () => {
     const brief = within(await screen.findByRole("group", { name: "Round 2 briefing" }));
     expect(brief.getByText("The guard belongs in ReportService")).toBeTruthy();
     expect(brief.getByText("Staging has no sample data")).toBeTruthy();
-    expect(brief.getByRole("button", { name: /Key decisions: 2/ })).toBeTruthy();
-    expect(brief.getByRole("button", { name: /Active blockers: 1/ })).toBeTruthy();
+    expect(brief.getByRole("button", { name: /^Decisions: 2/ })).toBeTruthy();
+    expect(brief.getByRole("button", { name: /^Blockers: 1/ })).toBeTruthy();
   });
 
-  it("says so when a round has no decision and no blocker", async () => {
-    setup(twoRounds(open({ latest_decision: null, latest_blocker: null })));
+  const NOTHING = {
+    summary: null,
+    latest_decision: null,
+    latest_blocker: null,
+    entry_counts: { progress: 0, decision: 0, blocker: 0, context: 1, agent: 0 },
+  };
+
+  it("is one line while the round has no summary, decision or blocker", async () => {
+    setup(twoRounds(open(NOTHING)));
     renderApp("/w/w1/items/14");
 
-    expect(await screen.findByText("No decision logged in this round.")).toBeTruthy();
-    expect(screen.getByText("Nothing is in the way.")).toBeTruthy();
+    const brief = await screen.findByRole("group", { name: "Round 2 briefing" });
+    expect(brief.textContent).toBe("+ Add round summary0 decisions0 blockers");
+    expect(within(brief).getAllByRole("button")).toHaveLength(1);
+
+    await userEvent.setup().click(within(brief).getByRole("button"));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Round summary" }));
   });
 
-  it("opens the Key filter from the strip, and keeps it in the address", async () => {
+  it("shows only the card that has something in it", async () => {
+    setup(
+      twoRounds(
+        open({
+          latest_blocker: null,
+          entry_counts: { progress: 0, decision: 2, blocker: 0, context: 0, agent: 0 },
+        }),
+      ),
+    );
+    renderApp("/w/w1/items/14");
+
+    const brief = within(await screen.findByRole("group", { name: "Round 2 briefing" }));
+    expect(brief.getByRole("button", { name: /^Decisions: 2/ })).toBeTruthy();
+    expect(brief.queryByRole("button", { name: /Blockers/ })).toBeNull();
+    expect(brief.getByText("0 blockers")).toBeTruthy();
+    expect(brief.queryByText("0 decisions")).toBeNull();
+  });
+
+  it("does the same for a round that has only a blocker", async () => {
+    setup(
+      twoRounds(
+        open({
+          latest_decision: null,
+          entry_counts: { progress: 0, decision: 0, blocker: 1, context: 0, agent: 0 },
+        }),
+      ),
+    );
+    renderApp("/w/w1/items/14");
+
+    const brief = within(await screen.findByRole("group", { name: "Round 2 briefing" }));
+    expect(brief.getByRole("button", { name: /^Blockers: 1/ })).toBeTruthy();
+    expect(brief.queryByRole("button", { name: /Decisions/ })).toBeNull();
+    expect(brief.getByText("0 decisions")).toBeTruthy();
+  });
+
+  it("opens the decisions and blockers from the strip, and keeps it in the address", async () => {
     const { calls } = setup(twoRounds());
     const { router } = renderApp("/w/w1/items/14");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: /Key decisions: 2/ }));
+    await user.click(await screen.findByRole("button", { name: /^Decisions: 2/ }));
 
     expect(router.state.location.search).toBe("?show=key");
     await waitFor(() =>
       expect(calls.some((c) => c.path === streamPath("w1", 14, 2, "key").slice(4))).toBe(true),
     );
-    expect(screen.getByRole("button", { name: /^Key/, pressed: true })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Decisions & blockers/, pressed: true }),
+    ).toBeTruthy();
   });
 
   it("shows a count on the filters that have one", async () => {
@@ -105,36 +153,18 @@ describe("briefing strip and filters", () => {
     const filters = within(await screen.findByRole("group", { name: "Filter the record" }));
 
     expect(filters.getByRole("button", { name: /^Log\s*5$/ })).toBeTruthy();
-    expect(filters.getByRole("button", { name: /^Key\s*3$/ })).toBeTruthy();
-    expect(filters.getByRole("button", { name: /^Notes\s*2$/ })).toBeTruthy();
-    expect(filters.getByRole("button", { name: "All" })).toBeTruthy();
-  });
-
-  it("hides the Agent filter until an agent has written", async () => {
-    setup(twoRounds());
-    const first = renderApp("/w/w1/items/14");
-    await screen.findByRole("group", { name: "Filter the record" });
-    expect(screen.queryByRole("button", { name: /^Agent/ })).toBeNull();
-    first.router.dispose();
-  });
-
-  it("shows the Agent filter when an agent wrote", async () => {
-    setup(
-      twoRounds(
-        open({ entry_counts: { progress: 2, decision: 2, blocker: 1, context: 0, agent: 3 } }),
-      ),
-    );
-    renderApp("/w/w1/items/14");
-
-    expect(await screen.findByRole("button", { name: /^Agent\s*3$/ })).toBeTruthy();
+    expect(filters.getByRole("button", { name: /^Decisions & blockers\s*3$/ })).toBeTruthy();
+    expect(
+      filters.getAllByRole("button").map((one) => one.textContent?.replace(/\d+$/, "")),
+    ).toEqual(["All", "Decisions & blockers", "Log", "Git", "Events"]);
   });
 
   it("starts on the filter in the address, and drops it when another round is picked", async () => {
     setup(twoRounds());
-    const { router } = renderApp("/w/w1/items/14?show=notes&round=2");
+    const { router } = renderApp("/w/w1/items/14?show=git&round=2");
     const user = userEvent.setup();
 
-    expect(await screen.findByRole("button", { name: /^Notes/, pressed: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Git", pressed: true })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Round 1, / }));
 
     expect(router.state.location.search).toBe("?round=1");
@@ -455,7 +485,7 @@ describe("MCP context", () => {
     setup(twoRounds());
     renderApp("/w/w1/items/14");
     const user = userEvent.setup();
-    await screen.findByRole("button", { name: "Copy for Claude Code" });
+    await screen.findByRole("button", { name: "Copy for agent" });
 
     await user.keyboard("{Control>}{Shift>}c{/Shift}{/Control}");
 
@@ -467,7 +497,7 @@ describe("MCP context", () => {
     setup(twoRounds());
     renderApp("/w/w1/items/14");
     const user = userEvent.setup();
-    await screen.findByRole("button", { name: "Copy for Claude Code" });
+    await screen.findByRole("button", { name: "Copy for agent" });
 
     await user.keyboard("{Control>}c{/Control}");
 
@@ -483,5 +513,39 @@ describe("MCP context", () => {
     await user.click(screen.getByRole("tab", { name: "Stages & Git" }));
 
     expect(await screen.findByRole("region", { name: "Round 2 stages" })).toBeTruthy();
+  });
+});
+
+describe("the stage list", () => {
+  const STAGE = `PATCH ${ITEM}/stages/stage-2`;
+
+  it("says what a click does, and marks a stage as blocked with its own button", async () => {
+    const { calls } = setup(twoRounds(), { [STAGE]: () => json(200, { stage: {} }) });
+    renderApp("/w/w1/items/14");
+    const user = userEvent.setup();
+
+    const list = within(await screen.findByRole("region", { name: "Round 2 stages" }));
+    expect(list.getByText("→ In progress")).toBeTruthy();
+    // Not on the stage that is done.
+    const block = list.getAllByRole("button", { name: /^Mark .* as blocked$/ });
+    expect(block).toHaveLength(1);
+    await user.click(block[0]!);
+
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "blocked" }),
+    );
+  });
+
+  it("has no block button on a closed round", async () => {
+    setup(
+      makeRecord(14, [
+        makeRound(1, { closed_at: "2026-11-05T10:00:00.000Z", stages: [makeStage(1)] }),
+        open(),
+      ]),
+    );
+    renderApp("/w/w1/items/14?round=1");
+
+    const list = within(await screen.findByRole("region", { name: "Round 1 stages" }));
+    expect(list.queryByRole("button", { name: /as blocked$/ })).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { User } from "../../api/auth";
 import { SkeletonLines } from "../../components/Skeleton";
+import { accountLine, isDemoUser } from "../../lib/demo";
 import { useDocumentTitle } from "../../lib/document-title";
 import { useDelayed } from "../../lib/use-delayed";
 import { Banner } from "../auth/Banner";
@@ -115,13 +116,15 @@ function ProfileHeader({ user }: { user: User }) {
                 onChange={(event) => setLast(event.target.value)}
               />
             </div>
-            <p className="k3">
-              Your email and password are in{" "}
-              <Link className="link" to={`/w/${workspace.id}/settings`}>
-                Settings
-              </Link>
-              .
-            </p>
+            {!isDemoUser(user) && (
+              <p className="k3">
+                Your email and password are in{" "}
+                <Link className="link" to={`/w/${workspace.id}/settings`}>
+                  Settings
+                </Link>
+                .
+              </p>
+            )}
             <div className="save-bar">
               <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
                 Cancel
@@ -139,8 +142,8 @@ function ProfileHeader({ user }: { user: User }) {
         ) : (
           <dl className="profile-facts">
             <div>
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
+              <dt>{isDemoUser(user) ? "Account" : "Email"}</dt>
+              <dd>{accountLine(user)}</dd>
             </div>
             <div>
               <dt>Role</dt>

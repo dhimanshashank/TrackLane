@@ -40,6 +40,7 @@ function NavRow({
   onNavigate,
   tone,
   mono,
+  tip,
 }: {
   to: string;
   icon?: IconName;
@@ -50,13 +51,14 @@ function NavRow({
   onNavigate: () => void;
   tone?: string;
   mono?: string;
+  tip?: string; // slim shows the label instead: there is no text next to the icon
 }) {
   return (
     <Link
       to={to}
       className="nav-link"
       aria-current={current ? "page" : undefined}
-      title={slim ? label : undefined}
+      data-tip={slim ? label : tip}
       onClick={onNavigate}
     >
       {icon && <Icon name={icon} />}
@@ -71,7 +73,11 @@ function NavRow({
 // A feature that is planned. It is not a link: there is nothing behind it yet.
 function PlannedRow({ icon, label, version }: { icon: IconName; label: string; version: string }) {
   return (
-    <span className="nav-link nav-planned" aria-disabled="true" title={`${label}, ${version}`}>
+    <span
+      className="nav-link nav-planned"
+      aria-disabled="true"
+      data-tip={`${label} is planned for ${version}`}
+    >
       <Icon name={icon} />
       <span className="nav-label">{label}</span>
       <span className="nav-count tl-mono">{version}</span>
@@ -117,6 +123,7 @@ export function Sidebar({
           type="button"
           className="icon-btn collapse-button"
           aria-label={slim ? "Expand sidebar" : "Collapse sidebar"}
+          data-tip={slim ? "Expand sidebar" : "Collapse sidebar"}
           aria-pressed={slim}
           onClick={toggleSlim}
         >
@@ -130,7 +137,7 @@ export function Sidebar({
           className="search-trigger"
           aria-label="Search"
           aria-keyshortcuts="Control+K Meta+K"
-          title={slim ? "Search" : undefined}
+          data-tip={slim ? "Search" : undefined}
           onClick={() => {
             onClose();
             onSearch();
@@ -167,6 +174,7 @@ export function Sidebar({
             icon="mcp"
             label="MCP & agents"
             count="v0.5"
+            tip="Copy a round for your agent now. The MCP server is planned for v0.5"
             current={mcp !== null}
             slim={slim}
             onNavigate={onClose}
@@ -202,7 +210,7 @@ export function Sidebar({
           className="icon-btn"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          data-tip={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>

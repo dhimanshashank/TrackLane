@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Round } from "../../api/record";
+import type { StageStatus } from "../../api/work-items";
 import { isOpen, nextStageStatus, STAGE_LABEL } from "./helpers";
 import { writeErrorText } from "./errors";
 import { useAddStage, useUpdateStage } from "./queries";
@@ -14,6 +15,7 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
   const [nameError, setNameError] = useState<string>();
 
   const open = isOpen(round);
+  const set = (stageId: string, status: StageStatus) => update.mutate({ stageId, status });
   const done = round.stages.filter((stage) => stage.status === "done").length;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +57,7 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
           {round.stages.map((stage) => {
             const next = nextStageStatus(stage.status);
             return (
-              <li key={stage.id}>
+              <li key={stage.id} className="stage-item">
                 <button
                   type="button"
                   className="stage"
@@ -73,17 +75,45 @@ export function StagesPanel({ workspaceId, number, round }: Props) {
                   ]
                     .filter(Boolean)
                     .join(". ")}
-                  onClick={() => update.mutate({ stageId: stage.id, status: next })}
+                  onClick={() => set(stage.id, next)}
                 >
                   <span className="stage-box" aria-hidden="true" />
                   <span className="stage-name">{stage.name}</span>
                   {stage.carried_from_round !== null && (
-                    <span className="lineage tl-mono k3" aria-hidden="true">
+                    <span
+                      className="lineage tl-mono k3"
+                      aria-hidden="true"
+                      data-tip={`Not finished in round ${stage.carried_from_round}, so it moved here`}
+                    >
                       ↩R{stage.carried_from_round}
                     </span>
                   )}
-                  <span className="stage-state k3">{STAGE_LABEL[stage.status]}</span>
+                  <span className="stage-state k3">
+                    <span className="stage-now">{STAGE_LABEL[stage.status]}</span>
+                    {/* Shown with the pointer or the focus on the row: what a click does. */}
+                    {open && (
+                      <span className="stage-next" aria-hidden="true">
+                        → {STAGE_LABEL[next]}
+                      </span>
+                    )}
+                  </span>
                 </button>
+                {/* A click on the row never blocks a stage: that is a choice of its own. */}
+                {open && (stage.status === "pending" || stage.status === "in_progress") && (
+                  <button
+                    type="button"
+                    className="stage-block"
+                    disabled={update.isPending}
+                    aria-label={`Mark ${stage.name} as blocked`}
+                    data-tip="Mark as blocked"
+                    onClick={() => set(stage.id, "blocked")}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                      <circle cx="7" cy="7" r="5.25" />
+                      <path d="M3.4 3.4l7.2 7.2" />
+                    </svg>
+                  </button>
+                )}
               </li>
             );
           })}

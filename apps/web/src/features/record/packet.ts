@@ -2,7 +2,7 @@ import type { RecordItem, Round, StreamEvent } from "../../api/record";
 import { ITERATION } from "../items/iterations";
 import { ENTRY_KIND, STAGE_LABEL, STATUS_LABEL } from "./helpers";
 
-// Plain text for a person to paste into an AI tool. Only what the person wrote in Tracklane:
+// Plain text for a person to paste into an AI tool. Only what the person wrote in TrackLane:
 // titles, stages, branch names, merge request numbers and log entries. No source code.
 // `log` is a page of the stream, newest first.
 export function buildPacket(key: string, item: RecordItem, round: Round, log: StreamEvent[]) {

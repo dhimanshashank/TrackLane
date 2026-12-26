@@ -8,10 +8,10 @@ import { ProfilePage } from "../features/account/ProfilePage";
 import { SettingsPage } from "../features/account/SettingsPage";
 import { CrashPage } from "../pages/CrashPage";
 import { NotFound } from "../pages/NotFound";
-import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { PrivacyPage } from "../pages/PrivacyPage";
 import { HomePage } from "../features/landing/HomePage";
 import { ItemListPage } from "../features/items/ItemListPage";
+import { AgentPage } from "../features/agents/AgentPage";
 import { ItemPage } from "../features/record/ItemPage";
 import { WorkspaceLayout } from "../features/shell/WorkspaceLayout";
 import { WorkspaceRedirect } from "../features/shell/WorkspaceRedirect";
@@ -41,15 +41,7 @@ function appRoutes(): RouteObject[] {
           children: [
             { index: true, element: <ItemListPage /> },
             { path: "items/:number", element: <ItemPage /> },
-            {
-              path: "mcp",
-              element: (
-                <PlaceholderPage
-                  title="MCP & agents"
-                  text="Agents will read a round and write back to it from v0.5. Until then, copy a round from the item page."
-                />
-              ),
-            },
+            { path: "mcp", element: <AgentPage /> },
             { path: "profile", element: <ProfilePage /> },
             { path: "settings", element: <SettingsPage /> },
           ],

@@ -1,6 +1,6 @@
 import type { Counts, TabFilter, WorkItemRow } from "../../api/work-items";
 
-// One list for the tabs and for the sidebar links, so they cannot drift apart.
+// The three views of the list. The sidebar links to them, and the page takes its title from here.
 export const TABS: { id: TabFilter; label: string }[] = [
   { id: "active", label: "Active work" },
   { id: "blocked", label: "Blocked" },
@@ -21,6 +21,16 @@ export function tabCount(counts: Counts | undefined, tab: TabFilter) {
   if (!counts) return null;
   if (tab === "active") return counts.in_progress + counts.blocked;
   return tab === "blocked" ? counts.blocked : counts.done;
+}
+
+// The quick filter: every word must be in the key, the title or the name of the next stage.
+export function findRows(rows: WorkItemRow[], text: string) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return rows;
+  return rows.filter((row) => {
+    const all = `${row.key} ${row.title} ${row.next_stage?.name ?? ""}`.toLowerCase();
+    return words.every((word) => all.includes(word));
+  });
 }
 
 // Groups the loaded rows. The API order stays inside each group. Empty groups are left out.

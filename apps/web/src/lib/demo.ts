@@ -5,6 +5,13 @@ import type { User } from "../api/auth";
 // apps/api/src/modules/demo/sandbox.ts.
 export const SANDBOX_DOMAIN = "@sandbox.tracklane.invalid";
 
+// Shown in the place of the address, which is made up and says nothing to the visitor.
+export const DEMO_ACCOUNT = "Demo workspace · Expires in 24h";
+
+export function accountLine(user: Pick<User, "email">) {
+  return isDemoUser(user) ? DEMO_ACCOUNT : user.email;
+}
+
 export function isDemoUser(user: Pick<User, "email"> | null | undefined) {
   return !!user && user.email.toLowerCase().endsWith(SANDBOX_DOMAIN);
 }

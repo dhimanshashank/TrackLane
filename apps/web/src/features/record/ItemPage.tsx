@@ -7,7 +7,7 @@ import { useDocumentTitle } from "../../lib/document-title";
 import { APP_HOME } from "../auth/safe-next";
 import { NotFound } from "../../pages/NotFound";
 import { useWorkspace } from "../shell/workspace-context";
-import { fetchStream, type StreamFilter } from "../../api/record";
+import { fetchStream } from "../../api/record";
 import { Composer } from "./Composer";
 import { Feed } from "./Feed";
 import { GitPanel } from "./GitPanel";
@@ -18,6 +18,7 @@ import {
   openRound,
   parseItemNumber,
   parseStreamFilter,
+  type ShownFilter,
   selectRound,
   unfinishedStages,
 } from "./helpers";
@@ -32,10 +33,9 @@ import { usePins } from "../../lib/pins";
 import { useDelayed } from "../../lib/use-delayed";
 import { Briefing } from "./Briefing";
 import { DonePanel } from "./DonePanel";
-import { copyLabel, type CopyState } from "./copy-state";
+import { COPY_LABEL, COPY_TIP, copyLabel, type CopyState } from "./copy-state";
 import { McpPanel } from "./McpPanel";
 import { StatusMenu } from "./StatusMenu";
-import { SummaryEditor } from "./SummaryEditor";
 
 export function ItemPage() {
   const number = parseItemNumber(useParams().number);
@@ -134,7 +134,7 @@ function ItemScreen({ number }: { number: number }) {
   copyRef.current = () => void copyPacket();
 
   const show = parseStreamFilter(params.get("show"));
-  const setShow = (filter: StreamFilter) => {
+  const setShow = (filter: ShownFilter) => {
     const next = new URLSearchParams(params);
     if (filter === "all") next.delete("show");
     else next.set("show", filter);
@@ -167,16 +167,17 @@ function ItemScreen({ number }: { number: number }) {
             className="btn btn-secondary"
             aria-live="polite"
             data-busy={copying || undefined}
+            data-tip={COPY_TIP}
             onClick={copyPacket}
           >
-            {copyLabel(copy, copying, "Copy for Claude Code")}
+            {copyLabel(copy, copying, COPY_LABEL)}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             aria-pressed={pins.isPinned(item.number)}
             aria-disabled={(pins.full && !pins.isPinned(item.number)) || undefined}
-            title={
+            data-tip={
               pins.full && !pins.isPinned(item.number)
                 ? "Unpin an item first. The sidebar keeps five."
                 : "Keep this item in the sidebar"
@@ -220,7 +221,7 @@ function ItemScreen({ number }: { number: number }) {
       )}
 
       <div className="item-layout">
-        <main className="item-main">
+        <div className="item-main">
           <ItemHeader
             key={`${item.id}-${item.updated_at}`}
             workspaceId={workspace.id}
@@ -248,13 +249,13 @@ function ItemScreen({ number }: { number: number }) {
           <RoundsPipe rounds={rounds} selected={selected} onSelect={selectRoundAt} />
 
           {/* Each key has its own prefix: the same key on two siblings makes React draw both twice. */}
-          <SummaryEditor
-            key={`summary-${selected.id}`}
+          <Briefing
+            key={`briefing-${selected.id}`}
             workspaceId={workspace.id}
             number={number}
             round={selected}
+            onShow={() => setShow("key")}
           />
-          <Briefing round={selected} onShow={setShow} />
 
           <Feed
             key={`feed-${selected.id}`}
@@ -281,7 +282,7 @@ function ItemScreen({ number }: { number: number }) {
             onStartRound={() => setStarting(true)}
             draft={draft}
           />
-        </main>
+        </div>
 
         <aside className="item-inspector" aria-label="Round details">
           <div className="inspector-tabs" role="tablist" aria-label="Inspector">
@@ -296,6 +297,7 @@ function ItemScreen({ number }: { number: number }) {
                 type="button"
                 role="tab"
                 aria-selected={tab === id}
+                data-tip={id === "mcp" ? `The text that “${COPY_LABEL}” copies` : undefined}
                 onClick={() => setTab(id)}
               >
                 {label}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
+import { CONTACT_EMAIL } from "../../lib/contact";
 import { AuthLayout } from "./AuthLayout";
 import { Banner } from "./Banner";
 import { DemoEntry } from "./DemoEntry";
@@ -93,6 +94,20 @@ export function SignInPage() {
             onChange={onChange(setPassword)}
             error={fieldErrors.password}
           />
+
+          <details className="forgot">
+            <summary>Forgot password?</summary>
+            <p className="k2">
+              There is no automatic reset yet. Write to{" "}
+              <a
+                className="link"
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("TrackLane password")}`}
+              >
+                {CONTACT_EMAIL}
+              </a>{" "}
+              from the address of your account, and we will help you back in.
+            </p>
+          </details>
 
           <label className="check k2">
             <input

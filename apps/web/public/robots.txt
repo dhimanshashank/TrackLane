@@ -1,0 +1,7 @@
+# Search engines and AI assistants are welcome on the public pages.
+# The app itself (/w, /signin and so on) says "noindex" in its HTML, so it must stay readable here.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: %SITE_URL%/sitemap.xml

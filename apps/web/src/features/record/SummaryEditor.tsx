@@ -12,14 +12,18 @@ export function SummaryEditor({
   workspaceId,
   number,
   round,
+  editing,
+  onEditing,
 }: {
   workspaceId: string;
   number: number;
   round: Round;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
 }) {
   const edit = useEditSummary(workspaceId, number, round.position);
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(round.summary ?? "");
+  const setEditing = onEditing;
 
   function open() {
     setText(round.summary ?? "");
@@ -86,7 +90,7 @@ export function SummaryEditor({
           </div>
         </form>
       ) : (
-        <p>{round.summary ?? "No summary for this round yet."}</p>
+        <p>{round.summary}</p>
       )}
     </section>
   );

@@ -140,33 +140,30 @@ export function describeEvent(event: StreamEvent, stageNames: ReadonlyMap<string
   }
 }
 
-// The filters of the record, in the order of the design. "agent" shows only when an agent wrote.
+// The filters that the record offers, in this order. The API knows two more ("notes" and "agent").
 export const STREAM_FILTER_LABEL = {
   all: "All",
+  key: "Decisions & blockers",
   log: "Log",
-  key: "Key",
-  notes: "Notes",
-  agent: "Agent",
   git: "Git",
   events: "Events",
-} as const satisfies Record<StreamFilter, string>;
+} as const satisfies Partial<Record<StreamFilter, string>>;
 
-export function parseStreamFilter(raw: string | null): StreamFilter {
-  return raw !== null && raw in STREAM_FILTER_LABEL ? (raw as StreamFilter) : "all";
+export type ShownFilter = keyof typeof STREAM_FILTER_LABEL;
+export const STREAM_FILTERS = Object.keys(STREAM_FILTER_LABEL) as ShownFilter[];
+
+export function parseStreamFilter(raw: string | null): ShownFilter {
+  return STREAM_FILTERS.find((id) => id === raw) ?? "all";
 }
 
 // The number next to a filter. null: no number (the filter mixes entries and events).
-export function filterCount(round: Round, filter: StreamFilter) {
+export function filterCount(round: Round, filter: ShownFilter) {
   const counts = round.entry_counts;
   switch (filter) {
     case "log":
       return round.entry_count;
     case "key":
       return counts.decision + counts.blocker;
-    case "notes":
-      return counts.progress + counts.context;
-    case "agent":
-      return counts.agent;
     default:
       return null;
   }

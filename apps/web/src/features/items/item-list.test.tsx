@@ -66,7 +66,7 @@ describe("workspace routing", () => {
 });
 
 describe("item list", () => {
-  it("groups the rows and shows the counts on the tabs", async () => {
+  it("groups the rows and shows the counts in the sidebar, not a second time on the page", async () => {
     app(
       {
         [itemsPath("w1", "active")]: () =>
@@ -84,7 +84,8 @@ describe("item list", () => {
     expect(screen.getByRole("heading", { name: /In progress/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Blocked/ })).toBeTruthy();
 
-    const tabs = within(screen.getByRole("navigation", { name: "Filter" }));
+    const tabs = within(screen.getByRole("navigation", { name: "Main" }));
+    expect(within(screen.getByRole("main")).queryByRole("navigation")).toBeNull();
     await waitFor(() =>
       expect(tabs.getByRole("link", { name: /Active work/ }).textContent).toContain("6"),
     );
@@ -106,7 +107,7 @@ describe("item list", () => {
     await screen.findByRole("heading", { name: "Export" });
   });
 
-  it("changes the URL and the request when a tab is clicked", async () => {
+  it("changes the URL and the request when another view is clicked", async () => {
     const { calls } = app({
       [itemsPath("w1", "active")]: () => page([makeRow(1, { title: "Still going" })]),
       [itemsPath("w1", "blocked")]: () =>
@@ -116,7 +117,7 @@ describe("item list", () => {
     const user = userEvent.setup();
 
     await screen.findByRole("link", { name: /Still going/ });
-    const tabs = within(screen.getByRole("navigation", { name: "Filter" }));
+    const tabs = within(screen.getByRole("navigation", { name: "Main" }));
     await user.click(tabs.getByRole("link", { name: /Blocked/ }));
 
     await screen.findByRole("link", { name: /Stuck on review/ });
@@ -127,16 +128,14 @@ describe("item list", () => {
     expect(screen.queryByRole("link", { name: /Still going/ })).toBeNull();
   });
 
-  it("marks only the current tab, in the tabs and in the sidebar", async () => {
+  it("marks only the current view in the sidebar", async () => {
     app({ [itemsPath("w1", "blocked")]: () => page([]) });
     renderApp("/w/w1?status=blocked");
     await screen.findByText("Nothing is blocked.");
 
-    for (const name of ["Filter", "Main"]) {
-      const nav = within(screen.getByRole("navigation", { name }));
-      const current = nav.getAllByRole("link").filter((link) => link.getAttribute("aria-current"));
-      expect(current.map((link) => link.textContent)).toEqual([expect.stringContaining("Blocked")]);
-    }
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    const current = nav.getAllByRole("link").filter((link) => link.getAttribute("aria-current"));
+    expect(current.map((link) => link.textContent)).toEqual([expect.stringContaining("Blocked")]);
   });
 
   it("uses the active tab for an unknown ?status=", async () => {
