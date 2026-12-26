@@ -103,7 +103,13 @@ export function SignInPage() {
             Stay signed in for 30 days
           </label>
 
-          <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
+          <button
+            type="submit"
+            className="btn btn-primary go"
+            disabled={locked}
+            data-busy={login.isPending || undefined}
+            aria-live="polite"
+          >
             {cta}
           </button>
 

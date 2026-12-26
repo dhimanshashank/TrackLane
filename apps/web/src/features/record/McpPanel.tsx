@@ -1,4 +1,6 @@
+import { SkeletonLines } from "../../components/Skeleton";
 import type { RecordItem, Round } from "../../api/record";
+import { copyLabel, type CopyState } from "./copy-state";
 import { buildPacket } from "./packet";
 import { estimateTokens } from "./helpers";
 import { usePacketLog } from "./queries";
@@ -9,12 +11,22 @@ type Props = {
   itemKey: string;
   item: RecordItem;
   round: Round;
-  copy: "idle" | "copied" | "failed";
+  copy: CopyState;
+  copying: boolean;
   onCopy: () => void;
 };
 
 // What an agent would read. Agents cannot read it themselves before v0.5, so the person pastes it.
-export function McpPanel({ workspaceId, number, itemKey, item, round, copy, onCopy }: Props) {
+export function McpPanel({
+  workspaceId,
+  number,
+  itemKey,
+  item,
+  round,
+  copy,
+  copying,
+  onCopy,
+}: Props) {
   const log = usePacketLog(workspaceId, number, round.position);
   const packet = log.data ? buildPacket(itemKey, item, round, log.data.items) : null;
 
@@ -36,11 +48,21 @@ export function McpPanel({ workspaceId, number, itemKey, item, round, copy, onCo
       {packet ? (
         <pre className="packet tl-mono">{packet}</pre>
       ) : (
-        !log.isError && <div className="feed-skeleton" role="status" aria-label="Loading" />
+        !log.isError && (
+          <div className="inspector-pad" role="status" aria-label="Loading the packet">
+            <SkeletonLines widths={["70%", "88%", "54%", "80%"]} />
+          </div>
+        )
       )}
       <div className="inspector-pad">
-        <button type="button" className="btn btn-secondary" aria-live="polite" onClick={onCopy}>
-          {copy === "copied" ? "Copied" : copy === "failed" ? "Could not copy" : "Copy"}
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-live="polite"
+          data-busy={copying || undefined}
+          onClick={onCopy}
+        >
+          {copyLabel(copy, copying, "Copy")}
         </button>
         <span className="k3 packet-key">{shortcut()}</span>
       </div>

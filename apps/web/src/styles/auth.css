@@ -52,6 +52,15 @@
   text-wrap: pretty;
 }
 
+.auth-privacy {
+  margin: 12px 0 0;
+}
+
+.auth-privacy .link {
+  color: inherit;
+  font-weight: 400;
+}
+
 .auth-swap {
   margin: 20px 0 0;
 }

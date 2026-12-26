@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { User } from "../../api/auth";
+import { SkeletonLines } from "../../components/Skeleton";
 import { useDocumentTitle } from "../../lib/document-title";
+import { useDelayed } from "../../lib/use-delayed";
 import { Banner } from "../auth/Banner";
 import { Field } from "../auth/Field";
 import { focusField } from "../auth/focus-field";
@@ -124,7 +126,12 @@ function ProfileHeader({ user }: { user: User }) {
               <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" disabled={update.isPending}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={update.isPending}
+                data-busy={update.isPending || undefined}
+              >
                 {update.isPending ? "Saving" : "Save"}
               </button>
             </div>
@@ -157,6 +164,7 @@ function ProfileHeader({ user }: { user: User }) {
 function WhereYouLeftOff() {
   const activity = useActivity();
   const items = activity.data?.open_items ?? [];
+  const skeleton = useDelayed(activity.isPending);
 
   return (
     <section className="account-section" aria-labelledby="left-off">
@@ -164,6 +172,11 @@ function WhereYouLeftOff() {
         <h2 id="left-off">Where you left off</h2>
         <p className="k2">Open rounds you last wrote in</p>
       </header>
+      {skeleton && (
+        <div role="status" aria-label="Loading your activity">
+          <SkeletonLines widths={["62%", "48%", "55%"]} />
+        </div>
+      )}
       {activity.isError && <p className="k2">We could not load your activity.</p>}
       {activity.data && items.length === 0 && (
         <p className="k2">Nothing is open. Start a round on an item to see it here.</p>

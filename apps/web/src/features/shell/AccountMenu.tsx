@@ -42,10 +42,10 @@ export function AccountMenu({ user, workspaceId, onNavigate }: Props) {
         triggerLabel={`Account: ${fullName(user)}`}
         triggerTip={fullName(user)}
       >
-        <span className="avatar" aria-hidden="true">
-          {initials(user)}
+        <span className="avatar" aria-hidden="true" data-busy={logout.isPending || undefined}>
+          {!logout.isPending && initials(user)}
         </span>
-        <span className="account-name">{fullName(user)}</span>
+        <span className="account-name">{logout.isPending ? "Signing out" : fullName(user)}</span>
       </Menu>
       {logout.isError && <p role="alert">Could not sign out. Try again.</p>}
     </>

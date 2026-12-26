@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { EntryKind } from "../../api/work-items";
+import { SkeletonLines } from "../../components/Skeleton";
 import { useDelayed } from "../../lib/use-delayed";
 import type { Round, StreamEvent, StreamFilter } from "../../api/record";
 import { Banner } from "../auth/Banner";
@@ -165,9 +166,7 @@ export function Feed({
         // Nothing for the first 200 ms: a fast answer needs no skeleton.
         skeleton && (
           <div role="status" aria-label="Loading the record">
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="feed-skeleton" />
-            ))}
+            <SkeletonLines widths={["84%", "67%", "76%", "58%"]} />
           </div>
         )
       ) : !stream.data ? (
@@ -187,6 +186,7 @@ export function Feed({
                 type="button"
                 className="btn btn-secondary"
                 disabled={stream.isFetchingNextPage}
+                data-busy={stream.isFetchingNextPage || undefined}
                 onClick={() => stream.fetchNextPage()}
               >
                 {stream.isFetchingNextPage ? "Loading" : "Show earlier"}

@@ -4,6 +4,99 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Before the first paint, so a light theme does not flash dark. The key and the values are
+         those of src/lib/theme.ts. -->
+    <script>
+      try {
+        if (localStorage.getItem("tl-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch {}
+    </script>
+    <!-- The first-load screen. Inline, because it must draw before any other file arrives. The
+         colours are those of src/styles/tokens.css. See src/lib/boot.ts for when it goes away. -->
+    <style>
+      html {
+        background: #040404;
+        color-scheme: dark;
+      }
+      html[data-theme="light"] {
+        background: #f7f8fa;
+        color-scheme: light;
+      }
+      #boot {
+        position: fixed;
+        z-index: 50;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        padding: 24px;
+        background: #040404;
+        color: #f4f4f5;
+      }
+      html[data-theme="light"] #boot {
+        background: #f7f8fa;
+        color: #0f172a;
+      }
+      #boot[hidden] {
+        display: none;
+      }
+      /* Not at once: a fast load should show nothing. */
+      #boot svg {
+        animation: boot-in 200ms ease-out 250ms backwards;
+      }
+      #boot p {
+        max-width: 34ch;
+        margin: 0;
+        opacity: 0.7;
+        font:
+          400 14px/20px system-ui,
+          sans-serif;
+        text-align: center;
+        animation: boot-in 300ms ease-out 5s backwards;
+      }
+      #boot .boot-run {
+        stroke-dasharray: 0.3 1.7;
+        stroke-dashoffset: 0.3;
+        animation: boot-run 1.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+      }
+      #boot .boot-end {
+        animation: boot-end 1.6s ease-out infinite;
+      }
+      @keyframes boot-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes boot-run {
+        70%,
+        to {
+          stroke-dashoffset: -1;
+        }
+      }
+      @keyframes boot-end {
+        0%,
+        55% {
+          opacity: 0.35;
+        }
+        70% {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .boot-run {
+          display: none;
+        }
+        #boot .boot-end {
+          animation: none;
+        }
+      }
+    </style>
     <title>Tracklane</title>
     <meta
       name="description"
@@ -27,6 +120,35 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <!-- aria-hidden: BootScreen says "Loading" to a screen reader. -->
+    <div id="boot" aria-hidden="true">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+        <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M4 7h16" opacity="0.2" />
+          <path d="M12 7v8.5a2.5 2.5 0 0 0 2.5 2.5H19" opacity="0.35" />
+        </g>
+        <circle cx="6" cy="7" r="2.2" fill="currentColor" opacity="0.5" />
+        <circle cx="12" cy="7" r="2.2" fill="currentColor" opacity="0.5" />
+        <path
+          class="boot-run"
+          pathLength="1"
+          d="M4 7h8v8.5a2.5 2.5 0 0 0 2.5 2.5H19"
+          stroke="#38bdf8"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+        <rect class="boot-end" x="16.5" y="15.2" width="5.2" height="5.2" rx="1.4" fill="#38bdf8" />
+      </svg>
+      <p>Still loading. After a quiet time, the first visit can take up to a minute.</p>
+    </div>
+    <noscript>
+      <style>
+        #boot {
+          display: none;
+        }
+      </style>
+      <p>TrackLane needs JavaScript. Turn it on in your browser, then load this page again.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

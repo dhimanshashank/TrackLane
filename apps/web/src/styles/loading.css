@@ -1,0 +1,143 @@
+/* Everything that says "wait". Three sizes:
+   #boot (in index.html)   the whole screen, before there is anything to show
+   .sk                     one bar of a skeleton, in the place where text will be
+   data-busy               one control that waits for the server
+   Where there is room, a busy control changes its words too. */
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--tl-border-strong);
+  animation: sk-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes sk-breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.sk-title {
+  height: 20px;
+}
+
+.sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.account-card .sk-stack {
+  margin: 12px 0;
+}
+
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-card);
+  background: var(--tl-surface);
+}
+
+@keyframes busy-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The ring. A button gets it before its words; a stage, a status and the account show it in the
+   place of their own mark. */
+.btn[data-busy]::before,
+.stage[data-busy] .stage-box,
+.status-trigger[data-busy] .status-dot,
+.avatar[data-busy]::before {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  background: none;
+  animation: busy-turn 700ms linear infinite;
+}
+
+.btn[data-busy]::before,
+.avatar[data-busy]::before {
+  content: "";
+}
+
+.btn[data-busy]::before {
+  margin-right: 8px;
+}
+
+.btn[data-busy],
+.btn[data-busy]:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+
+.stage[data-busy] {
+  cursor: progress;
+}
+
+.stage[data-busy] .stage-box {
+  border-color: var(--tl-ink-2);
+  border-right-color: transparent;
+}
+
+.status-trigger[data-busy] .status-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.refresh-bar {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.refresh-bar::before {
+  content: "";
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--tl-mcp);
+  animation: refresh-run 1.2s ease-in-out infinite;
+}
+
+@keyframes refresh-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(434%);
+  }
+}
+
+/* No turning and no travelling for people who ask for less motion. A slow fade still says that
+   something is going on. */
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+
+  .btn[data-busy]::before,
+  .stage[data-busy] .stage-box,
+  .status-trigger[data-busy] .status-dot,
+  .avatar[data-busy]::before,
+  .refresh-bar::before {
+    animation: sk-breathe 1.6s ease-in-out infinite;
+  }
+
+  .refresh-bar::before {
+    width: 100%;
+  }
+}

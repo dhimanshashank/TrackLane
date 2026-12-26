@@ -114,7 +114,10 @@ describe("a new workspace", () => {
     const { router } = renderApp("/w/w1");
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Title of the first item"), "  First  ");
+    const title = await screen.findByLabelText("Title of the first item");
+    // The item does not exist yet, so the card must not say that it does.
+    expect(screen.queryByText(/DEMO-1 is on record/)).toBeNull();
+    await user.type(title, "  First  ");
     await user.click(screen.getByRole("button", { name: "Start DEMO-1" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1/items/1"));

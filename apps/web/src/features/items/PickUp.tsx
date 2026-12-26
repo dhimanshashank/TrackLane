@@ -1,14 +1,30 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { SkeletonCard } from "../../components/Skeleton";
+import { useDelayed } from "../../lib/use-delayed";
 import { useActivity } from "../account/queries";
 import { formatWhen } from "./helpers";
 import { ITERATION } from "./iterations";
 
 // "Pick up where you left off": the open round that the person wrote in last, in this workspace.
-export function PickUp({ workspaceId, keyPrefix }: { workspaceId: string; keyPrefix: string }) {
+type Props = {
+  workspaceId: string;
+  keyPrefix: string;
+  expected: boolean; // keep the place of the card while the activity loads
+};
+
+export function PickUp({ workspaceId, keyPrefix, expected }: Props) {
   const activity = useActivity();
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   const item = activity.data?.open_items.find((entry) => entry.workspace_id === workspaceId);
+  const skeleton = useDelayed(activity.isPending && expected);
+  if (skeleton) {
+    return (
+      <div className="pickup-skeleton" role="status" aria-label="Loading where you left off">
+        <SkeletonCard widths={["22%", "48%", "35%", "64%"]} />
+      </div>
+    );
+  }
   if (!item) return null;
 
   const round = item.current_iteration;

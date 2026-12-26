@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import type { User } from "../../api/auth";
 import { PassRelayMark } from "../../components/PassRelayMark";
+import { CONTACT_EMAIL } from "../../lib/contact";
 import { isDemoUser } from "../../lib/demo";
 import { useTheme } from "../../lib/theme";
 import { Banner } from "../auth/Banner";
@@ -48,6 +49,7 @@ export function LandingPage({ user }: { user: User | null }) {
         type="button"
         className={`btn btn-primary ${className}`}
         disabled={demo.isPending}
+        data-busy={demo.isPending || undefined}
         onClick={() => demo.mutate(undefined, { onSuccess: () => void navigate(APP_HOME) })}
       >
         {demo.isPending ? "Opening the demo" : label}
@@ -202,6 +204,12 @@ export function LandingPage({ user }: { user: User | null }) {
         <div className="lp-w">
           <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
+          </a>
+          <Link className="link" to="/privacy">
+            Privacy
+          </Link>
+          <a className="link" href={`mailto:${CONTACT_EMAIL}`}>
+            Contact
           </a>
           <span>
             Made by{" "}

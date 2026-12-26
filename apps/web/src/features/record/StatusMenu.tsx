@@ -101,6 +101,7 @@ export function StatusMenu({ status, openRound, pending, onChange }: Props) {
         // aria-disabled, not disabled: a disabled button drops the focus, and a keyboard user
         // would land on the page body after every change.
         aria-disabled={pending || undefined}
+        data-busy={pending || undefined}
         onClick={() => !pending && setOpen((value) => !value)}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open && !pending) {

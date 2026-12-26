@@ -126,9 +126,22 @@ export function SignUpPage() {
             hint={passwordHint(password.length)}
           />
 
-          <button type="submit" className="btn btn-primary go" disabled={locked} aria-live="polite">
+          <button
+            type="submit"
+            className="btn btn-primary go"
+            disabled={locked}
+            data-busy={signup.isPending || undefined}
+            aria-live="polite"
+          >
             {cta}
           </button>
+
+          {/* A new tab, so that what is typed in the form is not lost. */}
+          <p className="auth-privacy k3">
+            <Link className="link" to="/privacy" target="_blank">
+              What TrackLane stores about you
+            </Link>
+          </p>
 
           <p className="auth-swap k2">
             Already have an account?{" "}

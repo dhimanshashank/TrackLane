@@ -170,6 +170,10 @@ a.item-row:hover {
   box-shadow: inset 0 0 0 1.5px var(--tl-border-strong);
 }
 
+.pickup-skeleton {
+  margin-bottom: 20px;
+}
+
 .item-skeleton {
   margin-bottom: 8px;
   border: 1px solid var(--tl-border);
@@ -256,6 +260,11 @@ a.item-row:hover {
 .first-item-row .input {
   flex: 1;
   min-width: 0;
+}
+
+/* As tall as the box next to it. */
+.first-item-row .btn {
+  height: 40px;
 }
 
 .first-item form p {

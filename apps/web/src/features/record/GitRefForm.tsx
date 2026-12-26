@@ -136,7 +136,12 @@ export function GitRefForm({
       {(errors.repo || errors.ref) && <p role="alert">{errors.ref ?? errors.repo}</p>}
       {add.isError && <p role="alert">{writeErrorText(add.error)}</p>}
       <div className="panel-actions">
-        <button type="submit" className="btn btn-primary" disabled={add.isPending}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={add.isPending}
+          data-busy={add.isPending || undefined}
+        >
           {add.isPending ? "Adding" : "Add reference"}
         </button>
         <button type="button" className="btn btn-secondary" onClick={onClose}>

@@ -95,7 +95,12 @@ export function StartRoundPanel({ workspaceId, number, last, onStarted, onCancel
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
             Not yet
           </button>
-          <button type="submit" className="btn btn-primary" disabled={start.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={start.isPending}
+            data-busy={start.isPending || undefined}
+          >
             {start.isPending ? "Starting" : `Start round ${next}`}
           </button>
         </span>

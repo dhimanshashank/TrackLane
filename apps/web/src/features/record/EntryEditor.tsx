@@ -49,7 +49,12 @@ export function EntryEditor({ initial, pending, error, onSave, onCancel, onChang
       {empty && <p role="alert">Write something, or cancel.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="panel-actions">
-        <button type="submit" className="btn btn-primary" disabled={pending}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={pending}
+          data-busy={pending || undefined}
+        >
           {pending ? "Saving" : "Save"}
         </button>
         <button type="button" className="btn btn-secondary" onClick={onCancel}>

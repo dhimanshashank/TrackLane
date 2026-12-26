@@ -39,7 +39,6 @@ export function ItemListPage() {
   const items = useItems(workspace.id, filter, type);
   const counts = useCounts(workspace.id);
   const now = new Date();
-  const skeleton = useDelayed(items.isPending);
   // No item in any tab: this is a new workspace, not a quiet day.
   const brandNew =
     counts.data !== undefined &&
@@ -52,6 +51,11 @@ export function ItemListPage() {
   };
 
   const rows = items.data?.pages.flatMap((page) => page.items) ?? [];
+  // An empty list is either a quiet day or a new workspace. Only the counts can tell, so wait for
+  // them rather than show the wrong text first.
+  const loading =
+    items.isPending || (rows.length === 0 && filter === "active" && !type && counts.isPending);
+  const skeleton = useDelayed(loading);
   const groups = groupRows(rows, filter);
   const title = TABS.find((tab) => tab.id === filter)?.label;
   useDocumentTitle(title);
@@ -73,7 +77,12 @@ export function ItemListPage() {
       </nav>
 
       {filter === "active" && !type && (
-        <PickUp workspaceId={workspace.id} keyPrefix={workspace.key_prefix} />
+        <PickUp
+          workspaceId={workspace.id}
+          keyPrefix={workspace.key_prefix}
+          // There is work, so a card is likely to come: keep its place.
+          expected={(counts.data?.in_progress ?? 0) > 0}
+        />
       )}
 
       {!(brandNew && !type) && (
@@ -102,12 +111,19 @@ export function ItemListPage() {
         </div>
       )}
 
-      {items.isPending ? (
+      {loading ? (
         // Nothing for the first 200 ms: a fast answer needs no skeleton.
         skeleton && (
           <div role="status" aria-label="Loading items">
-            {Array.from({ length: 5 }, (_, i) => (
-              <div key={i} className="item-row item-skeleton" />
+            {["52%", "38%", "61%", "44%", "56%"].map((width) => (
+              <div key={width} className="item-row item-skeleton" aria-hidden="true">
+                <span className="sk" />
+                <span className="sk" style={{ width: 24 }} />
+                <span className="sk" style={{ width }} />
+                <span className="sk" />
+                <span className="sk" />
+                <span className="sk" />
+              </div>
             ))}
           </div>
         )
@@ -166,6 +182,7 @@ export function ItemListPage() {
             type="button"
             className="btn btn-secondary"
             disabled={items.isFetchingNextPage}
+            data-busy={items.isFetchingNextPage || undefined}
             onClick={() => items.fetchNextPage()}
           >
             {items.isFetchingNextPage ? "Loading" : "Show more"}

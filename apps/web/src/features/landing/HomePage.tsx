@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { BootScreen } from "../../components/BootScreen";
 import { useDelayed } from "../../lib/use-delayed";
 import { useForgetLastPerson } from "../auth/guards";
 import { useSession } from "../auth/session";
@@ -15,9 +16,9 @@ export function HomePage() {
   const slow = useDelayed(session.isPending, 400);
   useForgetLastPerson(session.data === null);
 
-  if (session.isPending && !slow) return null;
+  if (session.isPending && !slow) return <BootScreen />;
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BootScreen />}>
       <LandingPage user={session.data ?? null} />
     </Suspense>
   );

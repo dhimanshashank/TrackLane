@@ -16,6 +16,7 @@ export function DemoEntry() {
         type="button"
         className="btn btn-secondary demo-go"
         disabled={demo.isPending}
+        data-busy={demo.isPending || undefined}
         aria-live="polite"
         onClick={() => demo.mutate()}
       >

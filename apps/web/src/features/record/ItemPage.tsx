@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { SkeletonCard, SkeletonLines } from "../../components/Skeleton";
 import { ConnectionLost } from "../../components/ConnectionLost";
 import { useDocumentTitle } from "../../lib/document-title";
 import { APP_HOME } from "../auth/safe-next";
@@ -31,6 +32,7 @@ import { usePins } from "../../lib/pins";
 import { useDelayed } from "../../lib/use-delayed";
 import { Briefing } from "./Briefing";
 import { DonePanel } from "./DonePanel";
+import { copyLabel, type CopyState } from "./copy-state";
 import { McpPanel } from "./McpPanel";
 import { StatusMenu } from "./StatusMenu";
 import { SummaryEditor } from "./SummaryEditor";
@@ -47,7 +49,7 @@ function ItemScreen({ number }: { number: number }) {
   const update = useUpdateItem(workspace.id, number);
   const [params, setParams] = useSearchParams();
   const [starting, setStarting] = useState(false);
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const [copy, setCopy] = useState<CopyState>("idle");
   const [confirmingDone, setConfirmingDone] = useState(false);
   const [tab, setTab] = useState<"stages" | "mcp">("stages");
   // The newest copy function, for the keyboard shortcut below (it is made after the early returns).
@@ -58,6 +60,8 @@ function ItemScreen({ number }: { number: number }) {
   const pins = usePins(workspace.id);
   const draft = useDraft(workspace.id, number);
   const showSkeleton = useDelayed(record.isPending);
+  // A fast copy goes straight to "Copied".
+  const copying = useDelayed(copy === "copying");
   const { refresh } = pins;
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
@@ -114,7 +118,9 @@ function ItemScreen({ number }: { number: number }) {
 
   // The log comes from the server at the moment of the click, so the text is never old.
   const copyPacket = async () => {
+    if (copy === "copying") return;
     window.clearTimeout(copyTimer.current);
+    setCopy("copying");
     try {
       const page = await fetchStream(workspace.id, number, selected.position, "log", undefined);
       await navigator.clipboard.writeText(buildPacket(key, item, selected, page.items));
@@ -160,13 +166,10 @@ function ItemScreen({ number }: { number: number }) {
             type="button"
             className="btn btn-secondary"
             aria-live="polite"
+            data-busy={copying || undefined}
             onClick={copyPacket}
           >
-            {copy === "copied"
-              ? "Copied"
-              : copy === "failed"
-                ? "Could not copy"
-                : "Copy for Claude Code"}
+            {copyLabel(copy, copying, "Copy for Claude Code")}
           </button>
           <button
             type="button"
@@ -317,6 +320,7 @@ function ItemScreen({ number }: { number: number }) {
               item={item}
               round={selected}
               copy={copy}
+              copying={copying}
               onCopy={() => void copyPacket()}
             />
           )}
@@ -329,11 +333,21 @@ function ItemScreen({ number }: { number: number }) {
 function ItemSkeleton() {
   return (
     <div className="item-page" role="status" aria-label="Loading the item">
-      <div className="feed-skeleton" style={{ height: 32, width: "40%" }} />
-      <div className="feed-skeleton" style={{ height: 96 }} />
-      <div className="feed-skeleton" style={{ height: 64 }} />
-      <div className="feed-skeleton" />
-      <div className="feed-skeleton" />
+      <span className="sk" style={{ width: 160 }} />
+      <div className="item-layout">
+        <div className="item-main">
+          <span className="sk sk-title" style={{ width: "55%" }} />
+          <div className="pipe" style={{ overflow: "hidden" }}>
+            <SkeletonCard widths={["30%", "60%", "45%"]} />
+            <SkeletonCard widths={["30%", "50%", "45%"]} />
+          </div>
+          <SkeletonCard widths={["15%", "70%"]} />
+          <SkeletonLines widths={["90%", "75%", "82%"]} />
+        </div>
+        <div>
+          <SkeletonCard widths={["50%", "80%", "65%", "72%"]} />
+        </div>
+      </div>
     </div>
   );
 }

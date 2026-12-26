@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
 import type { User } from "../../api/auth";
+import { SkeletonLines } from "../../components/Skeleton";
 import { useDocumentTitle } from "../../lib/document-title";
 import { useSidebarSlim } from "../../lib/sidebar";
 import { useTheme } from "../../lib/theme";
+import { useDelayed } from "../../lib/use-delayed";
 import { Banner } from "../auth/Banner";
 import { Field, PasswordField } from "../auth/Field";
 import { focusField } from "../auth/focus-field";
@@ -83,7 +85,12 @@ function SaveBar({
           Discard
         </button>
       )}
-      <button type="submit" className="btn btn-primary" disabled={!dirty || pending}>
+      <button
+        type="submit"
+        className="btn btn-primary"
+        disabled={!dirty || pending}
+        data-busy={pending || undefined}
+      >
         {pending ? "Saving" : "Save changes"}
       </button>
     </div>
@@ -305,6 +312,7 @@ function SecuritySection() {
   const change = useChangePassword();
   const sessions = useSessions();
   const signOutOthers = useSignOutOthers();
+  const skeleton = useDelayed(sessions.isPending);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -380,7 +388,12 @@ function SecuritySection() {
                 ? "Password changed."
                 : `Password changed. Your ${done} other ${done === 1 ? "device was" : "devices were"} signed out.`}
           </span>
-          <button type="submit" className="btn btn-primary" disabled={change.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={change.isPending}
+            data-busy={change.isPending || undefined}
+          >
             {change.isPending ? "Changing" : "Change password"}
           </button>
         </div>
@@ -394,12 +407,18 @@ function SecuritySection() {
             type="button"
             className="btn btn-secondary"
             disabled={signOutOthers.isPending}
+            data-busy={signOutOthers.isPending || undefined}
             onClick={() => signOutOthers.mutate()}
           >
-            Sign out of other devices
+            {signOutOthers.isPending ? "Signing out" : "Sign out of other devices"}
           </button>
         )}
       </div>
+      {skeleton && (
+        <div role="status" aria-label="Loading your devices">
+          <SkeletonLines widths={["40%", "28%"]} />
+        </div>
+      )}
       {sessions.isError && <p className="k2">We could not load your devices.</p>}
       {signOutOthers.isError && <p role="alert">{saveErrorText(signOutOthers.error)}</p>}
       <ul className="device-list">

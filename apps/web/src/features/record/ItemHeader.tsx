@@ -70,8 +70,13 @@ export function ItemHeader({ workspaceId, item, roundCount, titleRef }: Props) {
         />
         {update.isError && <p role="alert">{writeErrorText(update.error)}</p>}
         <div className="panel-actions">
-          <button type="submit" className="btn btn-primary" disabled={update.isPending}>
-            Save
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={update.isPending}
+            data-busy={update.isPending || undefined}
+          >
+            {update.isPending ? "Saving" : "Save"}
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
             Cancel

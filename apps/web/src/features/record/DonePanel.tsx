@@ -31,7 +31,13 @@ export function DonePanel({ itemKey, openRound, unfinished, pending, onConfirm, 
           ` ${unfinished} ${unfinished === 1 ? "stage is" : "stages are"} not done yet.`}
       </p>
       <div className="panel-actions">
-        <button type="button" className="btn btn-primary" disabled={pending} onClick={onConfirm}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={pending}
+          data-busy={pending || undefined}
+          onClick={onConfirm}
+        >
           {pending
             ? "Saving"
             : openRound === undefined
