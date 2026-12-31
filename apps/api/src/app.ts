@@ -14,6 +14,7 @@ import { csrfPlugin } from "./lib/csrf";
 import { demoRoutes } from "./modules/demo/demo.routes";
 import { meRoutes } from "./modules/me/me.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
+import { clientIpPlugin } from "./lib/client-ip";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -122,6 +123,7 @@ export function buildApp(config: Config, { db, rateLimit: limits }: AppDependenc
   }
   app.register(csrfPlugin, { trustedOrigin: config.WEB_ORIGIN });
   app.register(authContextPlugin);
+  app.register(clientIpPlugin, { secret: config.ORIGIN_SECRET });
   app.register(healthRoutes);
   app.register(authRoutes, { prefix: "/auth" });
   if (config.DEMO_SANDBOX) app.register(demoRoutes, { prefix: "/demo" });

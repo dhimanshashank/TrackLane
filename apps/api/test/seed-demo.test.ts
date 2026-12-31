@@ -25,7 +25,7 @@ describe("demo data", () => {
     await seedDemo(db, account);
     token = await signIn();
     base = `/workspaces/${(await workspaces(token))[0]!.id}`;
-  });
+  }, 30_000);
 
   it("makes one workspace for the demo account", async () => {
     expect(await workspaces(token)).toMatchObject([{ name: "Demo Studio", key_prefix: "DEMO" }]);

@@ -1,15 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/api/(.*)$",
+      "dest": "https://tracklane-api.onrender.com/$1",
+      "headers": { "x-vercel-enable-rewrite-caching": "0" },
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-origin-secret" },
+          "args": "$ORIGIN_SECRET",
+          "env": ["ORIGIN_SECRET"]
+        }
+      ]
+    }
+  ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://tracklane-api.onrender.com/:path*" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/(w|signin|signup|welcome)", "destination": "/app.html" },
     { "source": "/w/(.*)", "destination": "/app.html" }
-  ],
-  "headers": [
-    {
-      "source": "/api/:path*",
-      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
-    }
   ]
 }

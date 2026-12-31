@@ -162,6 +162,12 @@ describe("login and sign-up limits", () => {
 
     expect(res.statusCode).toBe(429);
   });
+
+  it("ignores X-Real-IP when no secret is set", async () => {
+    const res = await badLogin(server, { "x-real-ip": "203.0.113.9", "x-origin-secret": "" });
+
+    expect(res.statusCode).toBe(429);
+  });
 });
 
 describe("behind a proxy, or without Redis", () => {
@@ -193,6 +199,68 @@ describe("behind a proxy, or without Redis", () => {
 
     expect(res.statusCode).toBe(429);
     await server.close();
+  });
+
+  describe("behind the host of the web app", () => {
+    const ORIGIN_SECRET = "s".repeat(64);
+    const { server, redis } = limitedApp(testConfig().REDIS_URL, {
+      ...testConfig(),
+      ORIGIN_SECRET,
+    });
+    const from = (ip: string, secret?: string) =>
+      badLogin(server, {
+        "x-real-ip": ip,
+        ...(secret === undefined ? {} : { "x-origin-secret": secret }),
+      });
+
+    beforeAll(async () => {
+      await connected(redis);
+      await server.ready();
+    });
+
+    afterAll(async () => {
+      await server.close();
+    });
+
+    it("counts each visitor on their own", async () => {
+      for (let i = 0; i < 10; i++) await from("203.0.113.1", ORIGIN_SECRET);
+
+      expect((await from("203.0.113.1", ORIGIN_SECRET)).statusCode).toBe(429);
+      expect((await from("203.0.113.2", ORIGIN_SECRET)).statusCode).toBe(401);
+    });
+
+    it("counts one IPv6 network as one visitor", async () => {
+      for (let i = 1; i <= 10; i++) await from(`2001:db8:1:1::${i}`, ORIGIN_SECRET);
+
+      expect((await from("2001:db8:1:1::99", ORIGIN_SECRET)).statusCode).toBe(429);
+      expect((await from("2001:db8:1:2::1", ORIGIN_SECRET)).statusCode).toBe(401);
+    });
+
+    it("does not believe an address without the right secret", async () => {
+      const wrong = "x".repeat(64);
+      for (let i = 0; i < 10; i++) await from(`198.51.100.${i}`, i % 2 ? wrong : undefined);
+
+      expect((await from("198.51.100.50")).statusCode).toBe(429);
+      expect((await from("198.51.100.51", wrong)).statusCode).toBe(429);
+      expect((await from("not-an-address", ORIGIN_SECRET)).statusCode).toBe(429);
+    });
+
+    it("saves the visitor's address with the session", async () => {
+      const email = `user-${randomUUID()}${DOMAIN}`;
+      const res = await server.inject({
+        method: "POST",
+        url: "/auth/signup",
+        headers: { "x-real-ip": "203.0.113.7", "x-origin-secret": ORIGIN_SECRET },
+        payload: { email, password: PASSWORD, first_name: "Test" },
+      });
+
+      const session = await db
+        .selectFrom("sessions")
+        .select("ip")
+        .where("user_id", "=", res.json().user.id)
+        .executeTakeFirstOrThrow();
+      expect(session.ip).toBe("203.0.113.7");
+    });
   });
 
   it("still allows logins when Redis is down", async () => {
