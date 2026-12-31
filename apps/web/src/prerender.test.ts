@@ -26,7 +26,8 @@ describe("the pages for crawlers", () => {
   });
 
   it("have their own rule in vercel.json", () => {
-    const { rewrites } = JSON.parse(file("vercel.json")) as {
+    const { routes, rewrites } = JSON.parse(file("vercel.json")) as {
+      routes: { src: string }[];
       rewrites: { source: string; destination: string }[];
     };
     const sources = rewrites.map((rule) => rule.source);
@@ -34,7 +35,8 @@ describe("the pages for crawlers", () => {
     for (const page of pages.filter((one) => one.path !== "/")) {
       expect(rewrites).toContainEqual({ source: page.path, destination: `/${page.file}` });
     }
-    expect(sources[0]).toBe("/api/:path*");
+    // Vercel reads routes before rewrites, so only the API may be there.
+    expect(routes.map((route) => route.src)).toEqual(["^/api/(.*)$"]);
     // No rule for "every address": what is left over gets 404.html (see app/hosting.test.ts).
     expect(sources).not.toContain("/(.*)");
   });
