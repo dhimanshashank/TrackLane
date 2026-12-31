@@ -18,8 +18,10 @@ async function clientIp(app: FastifyInstance, { secret }: ClientIpOptions) {
 
   app.addHook("onRequest", async (request) => {
     const sent = request.headers["x-origin-secret"];
-    const address = request.headers["x-real-ip"];
-    if (typeof sent !== "string" || typeof address !== "string") return;
+    const forwarded = request.headers["x-forwarded-for"];
+    if (typeof sent !== "string" || typeof forwarded !== "string") return;
+    // The host puts the visitor first. Each proxy after it adds its own address at the end.
+    const address = forwarded.split(",")[0]!.trim();
     // Digests have equal lengths, which timingSafeEqual needs.
     if (!timingSafeEqual(digest(sent), expected) || !isIP(address)) return;
 

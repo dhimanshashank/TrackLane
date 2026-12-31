@@ -163,8 +163,8 @@ describe("login and sign-up limits", () => {
     expect(res.statusCode).toBe(429);
   });
 
-  it("ignores X-Real-IP when no secret is set", async () => {
-    const res = await badLogin(server, { "x-real-ip": "203.0.113.9", "x-origin-secret": "" });
+  it("ignores an empty secret when no secret is set", async () => {
+    const res = await badLogin(server, { "x-forwarded-for": "203.0.113.9", "x-origin-secret": "" });
 
     expect(res.statusCode).toBe(429);
   });
@@ -209,7 +209,8 @@ describe("behind a proxy, or without Redis", () => {
     });
     const from = (ip: string, secret?: string) =>
       badLogin(server, {
-        "x-real-ip": ip,
+        // What reaches us in production: the visitor, then the proxies on the way.
+        "x-forwarded-for": `${ip}, 192.0.2.10, 10.0.0.1`,
         ...(secret === undefined ? {} : { "x-origin-secret": secret }),
       });
 
@@ -250,7 +251,7 @@ describe("behind a proxy, or without Redis", () => {
       const res = await server.inject({
         method: "POST",
         url: "/auth/signup",
-        headers: { "x-real-ip": "203.0.113.7", "x-origin-secret": ORIGIN_SECRET },
+        headers: { "x-forwarded-for": "203.0.113.7, 192.0.2.10", "x-origin-secret": ORIGIN_SECRET },
         payload: { email, password: PASSWORD, first_name: "Test" },
       });
 
